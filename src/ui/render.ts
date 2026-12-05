@@ -10,7 +10,7 @@ export async function renderForClient() {
   if (!scene) return;
   st.setBusy("Nano Banana is rendering a client concept from the 3D layout…");
   try {
-    const shot = await captureCanvas(undefined, 1024);
+    const shot = await captureCanvas(undefined, 1024, { clean: true });
     if (!shot) throw new Error("could not capture the 3D view");
     const b = scene.brand;
     const prompt = `Photorealistic architectural interior render of THIS exact pop-up store layout shown in the reference image.

@@ -40,6 +40,26 @@ function client(backend: Backend) {
   return c;
 }
 
+const is429 = (e: any) => /\b429\b|RESOURCE_EXHAUSTED/.test(String(e?.message ?? e));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Shared event quotas return 429 under load: retry once, then try the other backend. */
+async function withFallback<T>(backend: Backend, fn: (b: Backend) => Promise<T>): Promise<T> {
+  try {
+    return await fn(backend);
+  } catch (e) {
+    if (!is429(e)) throw e;
+    await sleep(1200);
+    try {
+      return await fn(backend);
+    } catch (e2) {
+      const other: Backend = backend === "vertex" ? "studio" : "vertex";
+      if (!is429(e2) || (other === "studio" && !process.env.GEMINI_API_KEY)) throw e2;
+      console.warn(`429 on ${backend}; falling back to ${other}`);
+      return await fn(other);
+    }
+  }
+}
+
 let spentUSD = 0;
 export const spend = () => spentUSD;
 const CAP = Number(process.env.SPEND_CAP_USD || 30);
@@ -85,7 +105,7 @@ export async function generate(a: GenerateArgs): Promise<GenerateResult> {
   config.maxOutputTokens = Math.min(a.maxOutputTokens ?? 32768, 32768);
   if (a.role === "image") config.responseModalities = ["IMAGE"];
 
-  const res = await client(backend).models.generateContent({ model, contents: a.contents as any, config: config as any });
+  const res = await withFallback(backend, (b) => client(b).models.generateContent({ model, contents: a.contents as any, config: config as any }));
   const usage = res.usageMetadata ?? {};
   let cost = 0;
   if (a.role === "image") cost = IMAGE_PRICE_USD;

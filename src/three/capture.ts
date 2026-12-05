@@ -7,11 +7,11 @@ const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
  * Capture the 3D canvas as base64 JPEG. If a scene is given, it is temporarily shown
  * as the candidate (without touching history), captured, and the previous view restored.
  */
-export async function captureCanvas(scene?: Scene, maxSide = 900): Promise<string | null> {
+export async function captureCanvas(scene?: Scene, maxSide = 900, opts: { clean?: boolean } = {}): Promise<string | null> {
   const prev = useStore.getState();
-  const restore = { candidate: prev.candidate, showCandidate: prev.showCandidate, simOn: prev.simOn };
+  const restore = { candidate: prev.candidate, showCandidate: prev.showCandidate, simOn: prev.simOn, routesOn: prev.routesOn, heatmapOn: prev.heatmapOn, selectedId: prev.selectedId };
   if (scene) useStore.setState({ candidate: { scene, summary: "", needsApproval: [], moved: [] }, showCandidate: true });
-  useStore.setState({ simOn: false });
+  useStore.setState({ simOn: false, ...(opts.clean ? { routesOn: false, heatmapOn: false, selectedId: null } : {}) });
   await frame();
   await frame();
   await frame();

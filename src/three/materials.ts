@@ -19,7 +19,7 @@ export function getMaterial(id: MaterialId, tint?: string, opts: { ghost?: boole
     thickness: spec.transmission ? 0.05 : 0,
     transparent: !!opts.ghost,
     opacity: opts.ghost ? 0.35 : 1,
-    envMapIntensity: 1.1,
+    envMapIntensity: 1.5,
   });
   if (opts.highlight) {
     m.emissive = new THREE.Color("#ffffff");
