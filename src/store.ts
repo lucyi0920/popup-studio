@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import type { Scene } from "./core/types";
+import type { Fixture, Scene } from "./core/types";
+import { poseIsLegal } from "./core/validate";
 import type { ActivityEvent } from "./ai/layout";
 
 export interface ActivityItem {
@@ -16,7 +17,7 @@ export interface Candidate {
   moved: string[];
 }
 
-export type Phase = "landing" | "discovery" | "building" | "workspace";
+export type Phase = "landing" | "workspace";
 
 interface State {
   phase: Phase;
@@ -29,7 +30,6 @@ interface State {
   simOn: boolean;
   heatmapOn: boolean;
   routesOn: boolean;
-  buildStage: number; // 0 shell, 1 identity, 2 fixtures, 3 products
   activity: ActivityItem[];
   busy: string | null;
   renderView: { img: string; src: string } | null;
@@ -43,7 +43,11 @@ interface State {
   select: (id: string | null) => void;
   setCandidate: (c: Candidate | null) => void;
   toggle: (k: "simOn" | "heatmapOn" | "routesOn" | "showCandidate") => void;
-  setBuildStage: (n: number) => void;
+  /** A user's geometric edit: refused if the fixture is locked or the new pose collides; marks it user-modified. */
+  editFixture: (id: string, patch: Partial<Pick<Fixture, "position" | "rotationY">>) => boolean;
+  toggleLock: (id: string) => void;
+  /** Refused for locked fixtures and the hero. */
+  removeFixture: (id: string) => boolean;
   log: (e: ActivityEvent) => void;
   clearActivity: () => void;
   setBusy: (b: string | null) => void;
@@ -62,7 +66,6 @@ export const useStore = create<State>((set, get) => ({
   simOn: false,
   heatmapOn: false,
   routesOn: true,
-  buildStage: 3,
   activity: [],
   busy: null,
   renderView: null,
@@ -87,7 +90,28 @@ export const useStore = create<State>((set, get) => ({
   select: (selectedId) => set({ selectedId }),
   setCandidate: (candidate) => set({ candidate, showCandidate: true }),
   toggle: (k) => set({ [k]: !get()[k] } as Partial<State>),
-  setBuildStage: (buildStage) => set({ buildStage }),
+  editFixture: (id, patch) => {
+    const s = get().scene;
+    const f = s?.fixtures.find((x) => x.id === id);
+    if (!s || !f || f.locked) return false;
+    const next = { ...s, fixtures: s.fixtures.map((x) => (x.id === id ? { ...x, ...patch, userModified: true } : x)) };
+    if (!poseIsLegal(next, id)) return false;
+    get().commit(next);
+    return true;
+  },
+  toggleLock: (id) => {
+    const s = get().scene;
+    if (!s || !s.fixtures.some((x) => x.id === id)) return;
+    get().commit({ ...s, fixtures: s.fixtures.map((x) => (x.id === id ? { ...x, locked: !x.locked } : x)) });
+  },
+  removeFixture: (id) => {
+    const s = get().scene;
+    const f = s?.fixtures.find((x) => x.id === id);
+    if (!s || !f || f.locked || f.zone === "hero") return false;
+    get().commit({ ...s, fixtures: s.fixtures.filter((x) => x.id !== id), products: s.products.filter((p) => p.parentId !== id) });
+    if (get().selectedId === id) set({ selectedId: null });
+    return true;
+  },
   log: (event) => set({ activity: [...get().activity, { id: nextId++, at: Date.now(), event }] }),
   clearActivity: () => set({ activity: [] }),
   setBusy: (busy) => set({ busy }),

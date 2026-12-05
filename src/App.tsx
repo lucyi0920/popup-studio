@@ -10,7 +10,7 @@ import { useFlow } from "./ui/flow";
 
 export default function App() {
   const phase = useStore((s) => s.phase);
-  const scene = useStore((s) => s.scene);
+  const hasScene = useStore((s) => s.scene !== null);
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     if (q.has("demo")) {
@@ -20,6 +20,6 @@ export default function App() {
       useFlow.setState({ msgs: [{ id: 0, role: "ai", text: `Example layout generated earlier by Gemini 4 for the fictional brand AURA. ${(fixtureScene as any).rationale ?? ""}\n\nPress ▶ Simulate visitors, drag a fixture, or ask me to improve the layout.` }] });
     }
   }, []);
-  if (phase === "landing" || !scene) return <Landing />;
+  if (phase === "landing" || !hasScene) return <Landing />;
   return <Workspace left={<ChatPanel />} overlay={<RenderOverlay />} />;
 }

@@ -86,7 +86,7 @@ export async function startFlow(brief: string, moodboard: InlineImage[], product
   setStep("understand", "active", "reading brief + images");
   useStore.getState().clearActivity();
   useStore.getState().loadScene(shellScene("boutique"));
-  useStore.setState({ phase: "workspace", buildStage: 0, simOn: false, heatmapOn: false });
+  useStore.setState({ phase: "workspace", simOn: false, heatmapOn: false });
   push({ role: "user", text: brief, images: [...moodboard.map((m) => m.url), ...(product ? [product.url] : [])] });
   useStore.getState().setBusy("Gemini is reading your brief and moodboard…");
   try {
@@ -157,7 +157,6 @@ function startBrand(opt: Discovery["styleOptions"][number]) {
       // only the latest choice may touch the scene
       const s = useStore.getState().scene;
       if (s) useStore.getState().setLive({ ...s, brand: named });
-      useStore.setState({ buildStage: 1 });
       setStep("brand", "done", named.materials.slice(0, 3).join(", "));
     }
     return named;
@@ -239,10 +238,10 @@ export async function pickTemplate(msgId: number, t: Room["template"]) {
     // staged reveal: fixtures, then products
     res.scene.visitors = d.visitorProfile;
     useStore.getState().loadScene({ ...res.scene, products: [] });
-    useStore.setState({ buildStage: 2, phase: "workspace" });
+    useStore.setState({ phase: "workspace" });
     await new Promise((r) => setTimeout(r, 1400));
     useStore.getState().setLive({ ...useStore.getState().scene!, products: res.scene.products });
-    useStore.setState({ buildStage: 3, routesOn: true });
+    useStore.setState({ routesOn: true });
     setStep("ready", "done");
     const sim = runSim(res.scene);
     push({

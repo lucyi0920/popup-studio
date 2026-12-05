@@ -39,8 +39,8 @@ if (scenario === "flow") {
   await shot("flow-styles");
   await page.locator(".left button.card").first().click();
   el("style picked");
-  await page.waitForSelector("text=Mall boutique unit", { timeout: 30000 });
-  await page.locator(".left button.card", { hasText: "Mall boutique unit" }).click();
+  await page.waitForSelector("text=Recommended", { timeout: 30000 });
+  await page.locator(".left button.card", { hasText: "Recommended" }).click();
   el("template picked");
   await page.waitForSelector("text=pop-up is ready", { timeout: 300000 }).catch(() => el("no layout msg"));
   el("layout done");
@@ -103,5 +103,25 @@ if (scenario === "walls") {
   for (const n of [/^Left/, /^Right/, /^Front/]) await page.getByRole("button", { name: n }).click();
   await page.waitForTimeout(2500);
   await shot("walls-open");
+}
+if (scenario === "keys") {
+  await page.goto(`${BASE}/?demo`);
+  await page.waitForTimeout(2500);
+  const ZONE = process.env.ZONE || "scent-bar";
+  const get = () => page.evaluate((z) => { const f = window.__store.getState().scene.fixtures.find((x) => x.zone === z); return f && { rot: f.rotationY, locked: f.locked, mod: f.userModified, n: window.__store.getState().scene.fixtures.length }; }, ZONE);
+  await page.evaluate((z) => window.__store.getState().select(window.__store.getState().scene.fixtures.find((x) => x.zone === z).id), ZONE);
+  const a = await get();
+  await page.keyboard.press("r");
+  const b = await get();
+  await page.keyboard.press("l");
+  const c = await get();
+  await page.keyboard.press("Delete");
+  const d = await get();
+  await page.keyboard.press("l");
+  await page.keyboard.press("Delete");
+  const e = await get();
+  await page.keyboard.press("Meta+z");
+  const f = await get();
+  console.log(JSON.stringify({ start: a, afterR: b, afterLock: c, deleteWhileLocked: d, deleteUnlocked: e ?? "removed", undo: f }));
 }
 await browser.close();

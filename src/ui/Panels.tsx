@@ -3,7 +3,7 @@ import type { Metrics } from "../core/metrics";
 import type { Scene } from "../core/types";
 import { defLookup } from "../core/dsl";
 import { PRESETS } from "../core/presets";
-import { footprintSummary, poseIsLegal } from "../core/validate";
+import { footprintSummary } from "../core/validate";
 import { MATERIALS } from "../core/materials";
 import { useStore } from "../store";
 import { estimate } from "../core/cost";
@@ -87,12 +87,10 @@ export function MetricsPanel({ metrics, compare, scene, compareScene }: { metric
 
 export function Inspector({ scene }: { scene: Scene }) {
   const selectedId = useStore((s) => s.selectedId);
-  const commit = useStore((s) => s.commit);
   const f = scene.fixtures.find((x) => x.id === selectedId);
   if (!f) return <div className="muted small" style={{ padding: 16 }}>Select a fixture to inspect it. Drag to move · R rotate · L lock · Delete remove.</div>;
   const def = defLookup(scene, PRESETS).get(f.defId);
   const fp = def ? footprintSummary(def) : null;
-  const update = (patch: Partial<typeof f>) => commit({ ...scene, fixtures: scene.fixtures.map((x) => (x.id === f.id ? { ...x, ...patch, userModified: true } : x)) });
   return (
     <div style={{ padding: 16 }} className="fade-up">
       <div className="serif" style={{ fontSize: 20 }}>{f.label || def?.name || f.id}</div>
@@ -113,26 +111,16 @@ export function Inspector({ scene }: { scene: Scene }) {
         </div>
       )}
       <div style={{ display: "flex", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
-        <button
-          className="btn"
-          onClick={() => {
-            const rot = (f.rotationY + 15) % 360;
-            if (poseIsLegal({ ...scene, fixtures: scene.fixtures.map((x) => (x.id === f.id ? { ...x, rotationY: rot } : x)) }, f.id)) update({ rotationY: rot });
-          }}
-          disabled={f.locked}
-        >
+        <button className="btn" onClick={() => useStore.getState().editFixture(f.id, { rotationY: (f.rotationY + 15) % 360 })} disabled={f.locked}>
           Rotate 15°
         </button>
-        <button className={`btn ${f.locked ? "on" : ""}`} onClick={() => update({ locked: !f.locked })}>
+        <button className={`btn ${f.locked ? "on" : ""}`} onClick={() => useStore.getState().toggleLock(f.id)}>
           {f.locked ? "Locked" : "Lock"}
         </button>
         <button
           className="btn"
           disabled={f.locked || f.zone === "hero"}
-          onClick={() => {
-            commit({ ...scene, fixtures: scene.fixtures.filter((x) => x.id !== f.id), products: scene.products.filter((p) => p.parentId !== f.id) });
-            useStore.getState().select(null);
-          }}
+          onClick={() => useStore.getState().removeFixture(f.id)}
         >
           Remove
         </button>

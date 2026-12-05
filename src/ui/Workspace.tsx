@@ -7,7 +7,6 @@ import { useSim } from "./useSim";
 import { ActivityPanel, Inspector, MetricsPanel } from "./Panels";
 import { ROOM_TEMPLATES } from "../core/rooms";
 import { BuildProgress, Legend, WallToggles } from "./Guides";
-import { poseIsLegal } from "../core/validate";
 
 type Tab = "activity" | "metrics" | "inspect";
 
@@ -46,17 +45,9 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
       }
       const f = st.scene?.fixtures.find((x) => x.id === st.selectedId);
       if (!f || !st.scene) return;
-      const upd = (patch: object) => st.commit({ ...st.scene!, fixtures: st.scene!.fixtures.map((x) => (x.id === f.id ? { ...x, ...patch, userModified: true } : x)) });
-      if (e.key === "r" && !f.locked) {
-        const rot = (f.rotationY + 15) % 360;
-        const cand = { ...st.scene, fixtures: st.scene.fixtures.map((x) => (x.id === f.id ? { ...x, rotationY: rot } : x)) };
-        if (poseIsLegal(cand, f.id)) upd({ rotationY: rot });
-      }
-      if (e.key === "l") upd({ locked: !f.locked });
-      if ((e.key === "Delete" || e.key === "Backspace") && !f.locked && f.zone !== "hero") {
-        st.commit({ ...st.scene, fixtures: st.scene.fixtures.filter((x) => x.id !== f.id), products: st.scene.products.filter((p) => p.parentId !== f.id) });
-        st.select(null);
-      }
+      if (e.key === "r") st.editFixture(f.id, { rotationY: (f.rotationY + 15) % 360 });
+      if (e.key === "l") st.toggleLock(f.id);
+      if (e.key === "Delete" || e.key === "Backspace") st.removeFixture(f.id);
       if (e.key === "Escape") st.select(null);
     };
     window.addEventListener("keydown", onKey);

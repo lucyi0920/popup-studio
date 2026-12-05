@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { obbOverlap, type OBB } from "../src/core/geometry";
-import { astar, buildGrid } from "../src/core/nav";
+import { anchors, astar, buildGrid, spawnPoints } from "../src/core/nav";
 import { simulate } from "../src/core/sim";
 import { computeMetrics } from "../src/core/metrics";
 import { geometricIssues, nudge } from "../src/core/validate";
@@ -98,6 +98,19 @@ describe("simulation", () => {
     const s = base([fx("w1", "tester-table", 0.85, 3), fx("w2", "tester-table", 2.5, 3), fx("w3", "tester-table", 4.15, 3), fx("hero", "plinth", 2.5, 1, 0, "hero")]);
     const m = computeMetrics(s, simulate(s));
     expect(m.reachability).toBeLessThan(1);
+  });
+});
+
+describe("multiple entrances", () => {
+  it("counts a display reachable through ANY entrance, not just the first", () => {
+    // a row of tables cuts the boutique in half; the back half is only reachable via an opening on the right wall
+    const s = base([fx("w1", "tester-table", 0.85, 3), fx("w2", "tester-table", 2.5, 3), fx("w3", "tester-table", 4.15, 3), fx("hero", "plinth", 2.5, 1, 0, "hero")]);
+    s.room = { ...s.room, walls: { ...s.room.walls, right: "open" }, entrances: [...s.room.entrances, { side: "right", offset: 1.5, width: 2 }] };
+    const g = buildGrid(s);
+    const heroCell = anchors(s, g).find((a) => a.fixtureId === "hero")!.cell!;
+    expect(astar(g, spawnPoints(s, g)[0].cell!, heroCell)).toBeNull(); // premise: the front door alone cannot reach the hero
+    const m = computeMetrics(s, simulate(s));
+    expect(m.reachability).toBe(1);
   });
 });
 

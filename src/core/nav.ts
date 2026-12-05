@@ -64,8 +64,6 @@ export function buildGrid(scene: Scene): Grid {
       for (let i = 0; i < nx; i++) {
         const [cx, cz] = centerOf(i, k);
         const along = e.side === "front" || e.side === "back" ? cx : cz;
-        const lo = Math.min(g.a[0], g.b[0], g.a[1], g.b[1]);
-        void lo;
         const a0 = e.side === "front" || e.side === "back" ? Math.min(g.a[0], g.b[0]) : Math.min(g.a[1], g.b[1]);
         const a1 = e.side === "front" || e.side === "back" ? Math.max(g.a[0], g.b[0]) : Math.max(g.a[1], g.b[1]);
         const dist = e.side === "front" ? D - cz : e.side === "back" ? cz : e.side === "left" ? cx : W - cx;

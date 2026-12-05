@@ -13,14 +13,13 @@ import { geometricIssues, poseIsLegal } from "../core/validate";
 const SNAP = 0.05;
 const snap = (v: number) => Math.round(v / SNAP) * SNAP;
 
-export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { scene: Scene; ghost?: Scene | null; interactive?: boolean; stage?: number }) {
+export function SceneContent({ scene, ghost, interactive = true }: { scene: Scene; ghost?: Scene | null; interactive?: boolean }) {
   const defs = useMemo(() => defLookup(scene, PRESETS), [scene]);
   const ghostDefs = useMemo(() => (ghost ? defLookup(ghost, PRESETS) : null), [ghost]);
   const profiles = useMemo(() => new Map(scene.profiles.map((p) => [p.id, p])), [scene.profiles]);
   const selectedId = useStore((s) => s.selectedId);
   const select = useStore((s) => s.select);
   const setLive = useStore((s) => s.setLive);
-  const commit = useStore((s) => s.commit);
   const { controls } = useThree() as any;
   const drag = useRef<{ id: string; dx: number; dz: number; start: Scene } | null>(null);
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
@@ -79,15 +78,14 @@ export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { 
     const before = d.start.fixtures.find((f) => f.id === d.id);
     if (moved && before && (moved.position[0] !== before.position[0] || moved.position[1] !== before.position[1])) {
       useStore.setState({ scene: d.start });
-      commit({ ...cur, fixtures: cur.fixtures.map((f) => (f.id === d.id ? { ...f, userModified: true, source: f.source } : f)) });
+      useStore.getState().editFixture(d.id, { position: moved.position });
     }
   };
 
   return (
     <group onPointerMove={onMove} onPointerUp={onUp}>
       <Room room={scene.room} brand={scene.brand} />
-      {stage >= 2 &&
-        scene.fixtures.map((f, i) => {
+      {scene.fixtures.map((f, i) => {
           const def = defs.get(f.defId);
           if (!def) return null;
           return (
@@ -95,7 +93,7 @@ export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { 
               <FixtureMesh
                 fixture={f}
                 def={def}
-                products={stage >= 3 ? scene.products.filter((p) => p.parentId === f.id) : []}
+                products={scene.products.filter((p) => p.parentId === f.id)}
                 profiles={profiles}
                 selected={selectedId === f.id}
                 rise={1}
@@ -114,8 +112,7 @@ export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { 
           return <FixtureMesh key={`g-${f.id}`} fixture={f} def={def} products={[]} profiles={profiles} ghost />;
         })}
       {/* labels: Gemini-designed pieces, and the selected fixture */}
-      {stage >= 2 &&
-        scene.fixtures.map((f) => {
+      {scene.fixtures.map((f) => {
           const def = defs.get(f.defId);
           if (!def) return null;
           const sig = def.origin === "gemini";

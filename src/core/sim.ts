@@ -10,9 +10,8 @@ export interface SimConfig {
   dt: number;
   maxTime: number;
   frameEvery: number;
-  explorerShare: number;
 }
-export const DEFAULT_SIM: SimConfig = { visitors: 20, arrivalEvery: 1.5, seed: 42, dt: 0.1, maxTime: 300, frameEvery: 0.2, explorerShare: 0.6 };
+export const DEFAULT_SIM: SimConfig = { visitors: 20, arrivalEvery: 1.5, seed: 42, dt: 0.1, maxTime: 300, frameEvery: 0.2 };
 
 export type Archetype = "browser" | "experiencer" | "buyer";
 export const ARCHETYPE_CODE: Record<Archetype, number> = { browser: 0, experiencer: 1, buyer: 2 };
@@ -83,7 +82,7 @@ export function simulate(scene: Scene, cfg: SimConfig = DEFAULT_SIM): SimResult 
     return r;
   };
 
-  const reachableFromSpawn = (a: Anchor) => !!(a.cell && spawns.length && astarCached(spawns[0].cell!, a.cell));
+  const reachableFromSpawn = (a: Anchor) => !!a.cell && spawns.some((sp) => astarCached(sp.cell!, a.cell!));
   const reachCache = new Map<string, boolean>();
   function astarCached(from: [number, number], to: [number, number]) {
     const key = `${cellKey(from)}>${cellKey(to)}`;
