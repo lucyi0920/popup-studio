@@ -114,7 +114,7 @@ export function Landing() {
         {designs.length > 0 && (
           <div style={{ marginTop: 30 }}>
             <div className="small" style={{ fontWeight: 600, marginBottom: 10 }}>
-              Your designs <span className="muted" style={{ fontWeight: 400 }}>· saved in this browser</span>
+              Your designs
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 10 }}>
               {designs.map((d) => (
@@ -135,9 +135,6 @@ export function Landing() {
             </div>
           </div>
         )}
-        <div className="small muted" style={{ marginTop: 28, lineHeight: 1.6 }}>
-          Gemini 4 (Hydrogen · Neon) · Nano Banana · Vertex AI · Cloud Run. Sample brands and their imagery are fictional and AI-generated.
-        </div>
       </div>
     </div>
   );
