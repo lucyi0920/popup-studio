@@ -32,7 +32,7 @@ export function Visitors({ bundle, playing }: { bundle: SimBundle; playing: bool
   const mesh = useRef<THREE.InstancedMesh>(null);
   const t = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const colors = useMemo(() => [new THREE.Color("#3D6FE0"), new THREE.Color("#D9822B")], []);
+  const colors = useMemo(() => [new THREE.Color("#9AA3B2"), new THREE.Color("#3D6FE0"), new THREE.Color("#D9822B")], []);
   useEffect(() => {
     t.current = 0;
   }, [bundle.key]);
@@ -56,7 +56,7 @@ export function Visitors({ bundle, playing }: { bundle: SimBundle; playing: bool
       dummy.scale.setScalar(active ? 1 : 0.0001);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
-      m.setColorAt(i, colors[A[i * 4 + 2] > 0.5 ? 1 : 0]);
+      m.setColorAt(i, colors[Math.round(A[i * 4 + 2])] ?? colors[0]);
     }
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;

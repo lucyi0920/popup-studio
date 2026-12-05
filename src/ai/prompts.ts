@@ -17,7 +17,7 @@ export function roomDescription(room: Room) {
     `Room template: ${room.template}. Interior ${room.width} m wide (x: 0→${room.width}) × ${room.depth} m deep (z: 0→${room.depth}) × ${room.height} m high.`,
     `Walls: back (z=0) ${room.walls.back}, left (x=0) ${room.walls.left}, right (x=${room.width}) ${room.walls.right}, front (z=${room.depth}) ${room.walls.front}.`,
     `Entrances: ${ents.join("; ")}.`,
-    `Keep-clear: nothing may stand within ${keepClearDepth({ room })} m inward of any entrance span.`,
+    `Keep-clear: nothing may stand within ${keepClearDepth({ room })} m inward of a doorway Fully open sides have no doorway to keep clear, but keep them inviting: don't line an open side with a closed row of fixtures. Wall-mounted fixtures only against SOLID walls.`,
   ].join("\n");
 }
 

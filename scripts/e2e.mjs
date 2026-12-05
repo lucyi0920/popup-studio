@@ -95,4 +95,13 @@ if (scenario === "bottleneck") {
   const txt = await page.locator(".left").innerText();
   console.log(txt.slice(-900));
 }
+if (scenario === "walls") {
+  await page.goto(`${BASE}/?demo&sim`);
+  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "Metrics" }).click();
+  await shot("walls-closed");
+  for (const n of [/^Left/, /^Right/, /^Front/]) await page.getByRole("button", { name: n }).click();
+  await page.waitForTimeout(2500);
+  await shot("walls-open");
+}
 await browser.close();

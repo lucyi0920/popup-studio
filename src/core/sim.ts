@@ -1,6 +1,7 @@
 import type { Scene, Vec2 } from "./types";
 import { anchors, astar, buildGrid, polyLength, smooth, spawnPoints, type Anchor, type Grid } from "./nav";
 import { rng } from "./rng";
+import { DEFAULT_VISITORS } from "./rooms";
 
 export interface SimConfig {
   visitors: number;
@@ -13,7 +14,8 @@ export interface SimConfig {
 }
 export const DEFAULT_SIM: SimConfig = { visitors: 20, arrivalEvery: 1.5, seed: 42, dt: 0.1, maxTime: 300, frameEvery: 0.2, explorerShare: 0.6 };
 
-export type Archetype = "explorer" | "buyer";
+export type Archetype = "browser" | "experiencer" | "buyer";
+export const ARCHETYPE_CODE: Record<Archetype, number> = { browser: 0, experiencer: 1, buyer: 2 };
 
 export interface VisitorTrace {
   id: number;
@@ -96,19 +98,37 @@ export function simulate(scene: Scene, cfg: SimConfig = DEFAULT_SIM): SimResult 
   const hero = usable.find((a) => a.zone === "hero");
   const checkout = usable.find((a) => a.zone === "checkout");
 
+  const profile = scene.visitors ?? DEFAULT_VISITORS;
+  const nVisitors = Math.max(5, Math.min(40, Math.round(profile.visitors)));
+  const total = profile.mix.browser + profile.mix.experiencer + profile.mix.buyer || 1;
+  const pBrowser = profile.mix.browser / total;
+  const pExperiencer = profile.mix.experiencer / total;
+  const k = Math.max(0.5, Math.min(1.8, profile.dwellScale));
+  const photo = usable.find((a) => a.zone === "photo-spot");
+  const others = displays.filter((d) => d !== scent && d !== hero && d !== checkout && d !== photo);
   const agents: Agent[] = [];
-  for (let i = 0; i < cfg.visitors; i++) {
-    const archetype: Archetype = R.next() < cfg.explorerShare ? "explorer" : "buyer";
+  for (let i = 0; i < nVisitors; i++) {
+    const u = R.next();
+    const archetype: Archetype = u < pBrowser ? "browser" : u < pBrowser + pExperiencer ? "experiencer" : "buyer";
     const plan: { target: string; dwell: number }[] = [];
-    if (archetype === "explorer") {
-      const pool = R.shuffle(displays.filter((d) => d !== scent && d !== hero && d !== checkout)).slice(0, 3);
-      const seq = hero ? [hero, ...pool] : pool;
-      if (scent) seq.splice(Math.min(seq.length, 2), 0, scent);
-      for (const a of seq) plan.push({ target: a.fixtureId, dwell: R.range(4, 8) });
-      if (checkout && R.next() < 0.4) plan.push({ target: checkout.fixtureId, dwell: R.range(3, 5) });
+    const add = (a: Anchor | undefined, lo: number, hi: number) => a && plan.push({ target: a.fixtureId, dwell: R.range(lo, hi) * k });
+    if (archetype === "browser") {
+      // glance at one or two things, then leave
+      if (hero && R.next() < 0.6) add(hero, 2, 4);
+      for (const a of R.shuffle(others).slice(0, 1 + Math.floor(R.next() * 2))) add(a, 2, 4);
+      if (!plan.length) add(hero ?? others[0], 2, 4);
+    } else if (archetype === "experiencer") {
+      // the full brand experience: hero, testing, a display, the photo moment
+      add(hero, 4, 7);
+      const mid = R.shuffle([scent, ...R.shuffle(others).slice(0, 1)].filter(Boolean) as Anchor[]);
+      for (const a of mid) add(a, a === scent ? 5 : 4, a === scent ? 9 : 7);
+      add(photo, 6, 10);
     } else {
-      if (hero) plan.push({ target: hero.fixtureId, dwell: R.range(3, 5) });
-      if (checkout) plan.push({ target: checkout.fixtureId, dwell: R.range(3, 5) });
+      // buyer: hero, maybe test, then pay
+      add(hero, 3, 5);
+      if (scent && R.next() < 0.4) add(scent, 3, 6);
+      else if (others.length && R.next() < 0.5) add(R.pick(others), 2, 4);
+      add(checkout, 4, 6);
     }
     const sp = spawns.length ? spawns[Math.floor(R.next() * spawns.length)] : null;
     agents.push({
@@ -222,7 +242,7 @@ export function simulate(scene: Scene, cfg: SimConfig = DEFAULT_SIM): SimResult 
       agents.forEach((a, i) => {
         pos[i * 4] = a.pos[0];
         pos[i * 4 + 1] = a.pos[1];
-        pos[i * 4 + 2] = a.archetype === "explorer" ? 0 : 1;
+        pos[i * 4 + 2] = ARCHETYPE_CODE[a.archetype];
         pos[i * 4 + 3] = a.state === "walking" || a.state === "dwelling" ? 1 : 0;
       });
       frames.push({ t: +t.toFixed(2), pos });

@@ -6,7 +6,7 @@ import { useStore } from "../store";
 import { useSim } from "./useSim";
 import { ActivityPanel, Inspector, MetricsPanel } from "./Panels";
 import { ROOM_TEMPLATES } from "../core/rooms";
-import { BuildProgress, Legend } from "./Guides";
+import { BuildProgress, Legend, WallToggles } from "./Guides";
 import { poseIsLegal } from "../core/validate";
 
 type Tab = "activity" | "metrics" | "inspect";
@@ -102,6 +102,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
           {shown && simOn && <Visitors bundle={shown} playing={simOn} />}
         </Stage>
         <BuildProgress />
+        <WallToggles />
         <Legend />
         {overlay}
         {candidate && (

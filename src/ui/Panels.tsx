@@ -46,10 +46,7 @@ export function MetricsPanel({ metrics, compare, scene, compareScene }: { metric
           </div>
         );
       })}
-      <div className="muted small" style={{ marginTop: 12, lineHeight: 1.5 }}>
-        Simulated: 20 visitors (60% explorers, 40% buyers), one every 1.5 s, seed 42, grid A* with 0.25 m body radius and density slowdown.
-        Assumptions, not observed footfall. Visitors may overlap; no queue model.
-      </div>
+      {scene && <VisitorAssumptions scene={scene} />}
       {est && (
         <details style={{ marginTop: 14 }}>
           <summary className="metric" style={{ cursor: "pointer", listStyle: "none" }}>
@@ -188,6 +185,61 @@ export function ActivityPanel() {
         </div>
       )}
       <div ref={end} />
+    </div>
+  );
+}
+
+import { DEFAULT_VISITORS } from "../core/rooms";
+import type { VisitorProfile } from "../core/types";
+
+function VisitorAssumptions({ scene }: { scene: Scene }) {
+  const commit = useStore((s) => s.commit);
+  const candidate = useStore((s) => s.candidate);
+  const vp: VisitorProfile = scene.visitors ?? DEFAULT_VISITORS;
+  const set = (patch: Partial<VisitorProfile>) => commit({ ...scene, visitors: { ...vp, ...patch, source: "user" } });
+  const setMix = (key: keyof VisitorProfile["mix"], v: number) => {
+    const rest = (Object.keys(vp.mix) as (keyof VisitorProfile["mix"])[]).filter((k) => k !== key);
+    const remain = 1 - v;
+    const otherSum = rest.reduce((a, k) => a + vp.mix[k], 0) || 1;
+    const mix = { ...vp.mix, [key]: v } as VisitorProfile["mix"];
+    for (const k of rest) mix[k] = +((vp.mix[k] / otherSum) * remain).toFixed(2);
+    set({ mix });
+  };
+  const rows: [keyof VisitorProfile["mix"], string, string][] = [
+    ["browser", "Browsers", "#9AA3B2"],
+    ["experiencer", "Experiencers", "#3D6FE0"],
+    ["buyer", "Buyers", "#D9822B"],
+  ];
+  return (
+    <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: "var(--soft)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span className="small" style={{ fontWeight: 600 }}>Visitor assumptions</span>
+        <span className={`chip ${vp.source === "gemini" ? "model" : ""}`}>{vp.source === "gemini" ? "Proposed by Gemini" : vp.source === "user" ? "Edited by you" : "Default"}</span>
+      </div>
+      {vp.rationale && <div className="small muted" style={{ marginTop: 6, lineHeight: 1.45 }}>{vp.rationale}</div>}
+      {rows.map(([k, label, color]) => (
+        <label key={k} className="small" style={{ display: "grid", gridTemplateColumns: "92px 1fr 36px", alignItems: "center", gap: 8, marginTop: 8 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 4, background: color }} />
+            {label}
+          </span>
+          <input type="range" min={0} max={1} step={0.05} value={vp.mix[k]} disabled={!!candidate} onChange={(e) => setMix(k, +e.target.value)} />
+          <span style={{ textAlign: "right" }}>{Math.round(vp.mix[k] * 100)}%</span>
+        </label>
+      ))}
+      <label className="small" style={{ display: "grid", gridTemplateColumns: "92px 1fr 36px", alignItems: "center", gap: 8, marginTop: 8 }}>
+        <span>Visitors</span>
+        <input type="range" min={5} max={40} step={1} value={vp.visitors} disabled={!!candidate} onChange={(e) => set({ visitors: +e.target.value })} />
+        <span style={{ textAlign: "right" }}>{vp.visitors}</span>
+      </label>
+      <label className="small" style={{ display: "grid", gridTemplateColumns: "92px 1fr 36px", alignItems: "center", gap: 8, marginTop: 8 }}>
+        <span>Dwell time</span>
+        <input type="range" min={0.6} max={1.6} step={0.05} value={vp.dwellScale} disabled={!!candidate} onChange={(e) => set({ dwellScale: +e.target.value })} />
+        <span style={{ textAlign: "right" }}>×{vp.dwellScale.toFixed(1)}</span>
+      </label>
+      <div className="small muted" style={{ marginTop: 10, lineHeight: 1.45 }}>
+        Assumptions, not observed footfall. One arrival every 1.5 s, seed 42, A* on a 0.1 m grid with 0.25 m body radius and crowd slowdown. Visitors may overlap; no queue model. Before/after comparisons always reuse the same assumptions.
+      </div>
     </div>
   );
 }

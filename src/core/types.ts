@@ -105,7 +105,7 @@ export interface Entrance {
   width: number;
 }
 export interface Room {
-  template: "boutique" | "shophouse" | "atrium";
+  template: "boutique" | "shophouse" | "atrium" | "booth";
   width: number;
   depth: number;
   height: number;
@@ -124,8 +124,17 @@ export const Brand = z.object({
 });
 export type Brand = z.infer<typeof Brand>;
 
+export interface VisitorProfile {
+  visitors: number; // people simulated
+  mix: { browser: number; experiencer: number; buyer: number }; // shares, sum ≈ 1
+  dwellScale: number; // 0.6 (quick) – 1.6 (lingering)
+  rationale: string;
+  source: "default" | "gemini" | "user";
+}
+
 export interface Scene {
   revision: number;
+  visitors?: VisitorProfile;
   room: Room;
   brand: Brand;
   defs: FixtureDef[];

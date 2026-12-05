@@ -123,7 +123,7 @@ ${JSON.stringify(sceneSummary(base))}
 
 AVAILABLE defIds for swap: ${[...defLookup(base, PRESETS).keys()].join(", ")}
 
-BASELINE METRICS (20 visitors, seed 42)
+BASELINE METRICS (${(base.visitors?.visitors ?? 20)} visitors · mix ${JSON.stringify(base.visitors?.mix ?? { browser: 0.45, experiencer: 0.4, buyer: 0.15 })} · seed 42 · open sides: ${Object.entries(base.room.walls).filter(([, v]) => v === "open").map(([k]) => k).join(", ") || "none"})
 ${JSON.stringify(pick(baseline.metrics))}
 
 The image is the current isometric view (front/shopfront is bottom-left, back wall top-right).`,

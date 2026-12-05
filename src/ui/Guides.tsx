@@ -80,12 +80,43 @@ export function Legend() {
       {routesOn && <Item sw={<span style={{ width: 22, borderTop: "2px dashed var(--blue)" }} />} label="Visitor routes (thicker = busier)" />}
       {simOn && (
         <>
-          <Item sw={<span style={{ width: 9, height: 9, borderRadius: 5, background: "#3D6FE0" }} />} label="Explorer · browses displays + scent bar" />
+          <Item sw={<span style={{ width: 9, height: 9, borderRadius: 5, background: "#9AA3B2" }} />} label="Browser · glances at 1–2 things, leaves" />
+          <Item sw={<span style={{ width: 9, height: 9, borderRadius: 5, background: "#3D6FE0" }} />} label="Experiencer · hero, testing, photo spot" />
           <Item sw={<span style={{ width: 9, height: 9, borderRadius: 5, background: "#D9822B" }} />} label="Buyer · hero → checkout" />
         </>
       )}
       {heatmapOn && <Item sw={<span style={{ width: 22, height: 8, borderRadius: 4, background: "linear-gradient(90deg, #FFC457, #E5484D)" }} />} label="Where visitors spent time" />}
       {candidate && <Item sw={<span style={{ width: 12, height: 12, borderRadius: 3, background: "rgba(0,0,0,0.12)", border: "1px dashed #999" }} />} label="Ghost = position before the change" />}
+    </div>
+  );
+}
+
+import { setWall } from "../core/rooms";
+import type { Side } from "../core/types";
+
+/** Toggle each wall open/closed to compare an enclosed unit with an open booth. */
+export function WallToggles() {
+  const scene = useStore((s) => s.scene);
+  const candidate = useStore((s) => s.candidate);
+  const stage = useFlow((s) => s.stage);
+  if (!scene || candidate || (stage !== "ready" && stage !== "idle")) return null;
+  const sides: Side[] = ["back", "left", "right", "front"];
+  const toggle = (side: Side) => {
+    const cur = scene.room.walls[side];
+    const next = cur === "open" ? (side === "front" ? "glass" : "solid") : "open";
+    useStore.getState().commit({ ...scene, room: setWall(scene.room, side, next) });
+  };
+  return (
+    <div className="card small" style={{ position: "absolute", left: 14, top: 14, padding: "8px 10px", display: "flex", alignItems: "center", gap: 6, zIndex: 2 }}>
+      <span style={{ fontWeight: 600, marginRight: 2 }}>Walls</span>
+      {sides.map((sd) => {
+        const k = scene.room.walls[sd];
+        return (
+          <button key={sd} className={`btn ${k !== "open" ? "on" : ""}`} style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => toggle(sd)} title={k === "open" ? `${sd}: open — click to close` : `${sd}: ${k} — click to open`}>
+            {sd[0].toUpperCase() + sd.slice(1)} {k === "open" ? "○" : k === "glass" ? "▭" : "■"}
+          </button>
+        );
+      })}
     </div>
   );
 }

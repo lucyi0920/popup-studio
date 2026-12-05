@@ -25,14 +25,16 @@ export interface Issue {
 
 const INSET = 0.02;
 
-export function keepClearDepth(scene: Pick<Scene, "room">) {
-  return scene.room.template === "atrium" ? 0.4 : 1.0;
+export function keepClearDepth(scene: Pick<Scene, "room">, side?: string) {
+  // open sides have no doorway to block: visitors can enter anywhere along them
+  if (side) return scene.room.walls[side as keyof Scene["room"]["walls"]] === "open" ? 0 : 1.0;
+  return 1.0;
 }
 
 /** Axis-aligned keep-clear rectangles in front of each entrance. */
 export function entranceZones(scene: Pick<Scene, "room">) {
-  const k = keepClearDepth(scene);
-  return scene.room.entrances.map((e) => {
+  return scene.room.entrances.filter((e) => keepClearDepth(scene, e.side) > 0).map((e) => {
+    const k = keepClearDepth(scene, e.side);
     const g = entranceGeometry(scene.room, e);
     const xs = [g.a[0], g.b[0], g.a[0] + g.inward[0] * k, g.b[0] + g.inward[0] * k];
     const zs = [g.a[1], g.b[1], g.a[1] + g.inward[1] * k, g.b[1] + g.inward[1] * k];

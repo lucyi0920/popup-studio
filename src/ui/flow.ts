@@ -95,6 +95,7 @@ export async function startFlow(brief: string, moodboard: InlineImage[], product
     setStep("understand", "done", `${d.assumptions?.length ?? 0} assumptions`);
     setStep("choose", "active", "style…");
     useStore.getState().loadScene(shellScene(d.recommendedTemplate));
+    log({ kind: "note", title: "Visitor profile proposed", detail: `${Math.round(d.visitorProfile.mix.browser * 100)}% browse · ${Math.round(d.visitorProfile.mix.experiencer * 100)}% experience · ${Math.round(d.visitorProfile.mix.buyer * 100)}% buy — ${d.visitorProfile.rationale}` });
     push({ role: "ai", text: d.reply });
     if (d.assumptions?.length) push({ role: "assumptions", items: d.assumptions.slice(0, 5) });
     const id = mid;
@@ -194,7 +195,7 @@ export function previewTemplate(t: Room["template"]) {
   if (s && useFlow.getState().stage === "space") useStore.getState().setLive({ ...s, room: makeRoom(t) });
 }
 
-const ROOM_LABEL: Record<Room["template"], string> = { boutique: "Mall boutique unit · 5×6 m", shophouse: "Shophouse · 5×12 m", atrium: "Atrium island · 6×4 m" };
+const ROOM_LABEL: Record<Room["template"], string> = { boutique: "Mall boutique unit · 5×6 m", shophouse: "Shophouse · 5×12 m", atrium: "Atrium island · 6×4 m", booth: "Open booth · 6×4 m" };
 
 export async function pickTemplate(msgId: number, t: Room["template"]) {
   const st = useFlow.getState();
@@ -236,6 +237,7 @@ export async function pickTemplate(msgId: number, t: Room["template"]) {
       push({ role: "error", text: `Layout still has ${res.finalIssues.length} issue(s) after self-repair: ${res.finalIssues.map((i) => i.message).join("; ")}` });
     } else setStep("verify", "done", res.attempts > 1 ? `valid after ${res.attempts - 1} self-repair(s)` : "valid on first try");
     // staged reveal: fixtures, then products
+    res.scene.visitors = d.visitorProfile;
     useStore.getState().loadScene({ ...res.scene, products: [] });
     useStore.setState({ buildStage: 2, phase: "workspace" });
     await new Promise((r) => setTimeout(r, 1400));
