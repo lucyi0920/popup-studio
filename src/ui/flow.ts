@@ -249,7 +249,7 @@ export async function pickTemplate(msgId: number, t: Room["template"]) {
     useStore.setState({ phase: "workspace" });
     await new Promise((r) => setTimeout(r, 1400));
     useStore.getState().setLive({ ...useStore.getState().scene!, products: res.scene.products });
-    useStore.setState({ routesOn: true });
+    useStore.setState({ simOn: true, heatmapOn: true, routesOn: true, journeyOn: true });
     setStep("ready", "done");
     const sim = runSim(res.scene);
     push({

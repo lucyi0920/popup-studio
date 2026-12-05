@@ -84,7 +84,7 @@ export function openDesign(id: string) {
   useHistory.setState({ currentId: id });
   useStore.getState().loadScene(d.scene);
   useStore.getState().clearActivity();
-  useStore.setState({ phase: "workspace", simOn: false, renderView: null });
+  useStore.setState({ phase: "workspace", simOn: true, heatmapOn: true, routesOn: true, journeyOn: true, renderView: null });
   useFlow.setState({
     stage: "ready",
     msgs: [{ id: 0, role: "ai", text: `Reopened ${d.brand}${d.concept ? ` · ${d.concept}` : ""}, saved ${new Date(d.savedAt).toLocaleString()}. Everything you approved is here; ask me to keep going.` }],

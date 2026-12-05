@@ -17,14 +17,14 @@ export async function openExample(id: string) {
   const scene = (await r.json()) as Scene;
   useStore.getState().loadScene(scene);
   useStore.getState().clearActivity();
-  useStore.setState({ phase: "workspace", simOn: false, renderView: null, routesOn: true });
+  useStore.setState({ phase: "workspace", simOn: true, heatmapOn: true, routesOn: true, journeyOn: true, renderView: null });
   useFlow.setState({
     stage: "ready",
     msgs: [
       {
         id: 0,
         role: "ai",
-        text: `Example generated with Pop-up Studio for ${scene.brand.name}${scene.concept ? `: ${scene.concept.name}` : ""}.\n\nExplore the Journey tab, press ▶ Simulate visitors, drag a fixture, or ask me to change something.`,
+        text: `Example generated with Pop-up Studio for ${scene.brand.name}${scene.concept ? `: ${scene.concept.name}` : ""}.\n\nVisitors, routes, journey and heatmap are on; switch any of them off in the top bar. Drag a fixture, or ask me to change something.`,
       },
     ],
   });

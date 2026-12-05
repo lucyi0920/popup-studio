@@ -40,7 +40,7 @@ export function Landing() {
     <div style={{ minHeight: "100%", display: "grid", placeItems: "center", padding: 24, background: "radial-gradient(1200px 600px at 50% -10%, #fff 0%, var(--bg) 60%)" }}>
       <div style={{ width: "min(760px, 100%)" }} className="fade-up">
         {current && current.fixtures.length > 0 && (
-          <button className="btn" style={{ marginBottom: 18 }} onClick={() => useStore.setState({ phase: "workspace" })}>
+          <button className="btn" style={{ marginBottom: 18 }} onClick={() => useStore.setState({ phase: "workspace", simOn: true })}>
             ← Continue your {current.brand.name} design
           </button>
         )}
