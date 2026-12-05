@@ -38,7 +38,7 @@ export function Gallery() {
   return (
     <div style={{ marginTop: 22 }}>
       <div className="small" style={{ fontWeight: 600, marginBottom: 10 }}>
-        Explore a finished demo <span className="muted" style={{ fontWeight: 400 }}>· opens instantly</span>
+        Explore a finished demo
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
         {EXAMPLES.map((e) => (
