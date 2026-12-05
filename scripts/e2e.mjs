@@ -1,0 +1,58 @@
+// Drives the local app in system Chrome. Usage: node scripts/e2e.mjs <scenario> <outdir>
+import { chromium } from "playwright-core";
+const [scenario = "agent", out = "/tmp"] = process.argv.slice(2);
+const browser = await chromium.launch({
+  executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  headless: true,
+  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-sandbox"],
+});
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+page.on("console", (m) => m.type() === "error" && console.log("console:", m.text().slice(0, 200)));
+page.on("pageerror", (e) => console.log("pageerror:", e.message.slice(0, 200)));
+const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
+const t0 = Date.now();
+const el = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`);
+if (scenario === "agent") {
+  await page.goto("http://localhost:5173/?demo");
+  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "Fix the congestion" }).click();
+  el("clicked fix");
+  await page.waitForSelector("text=Approve", { timeout: 240000 }).catch(() => el("no proposal"));
+  el("proposal ready");
+  await page.waitForTimeout(1500);
+  await shot("agent-proposal");
+  await page.getByRole("button", { name: "Gemini activity" }).click();
+  await page.waitForTimeout(500);
+  await shot("agent-activity");
+}
+if (scenario === "flow") {
+  await page.goto("http://localhost:5173/");
+  await page.getByRole("button", { name: /AURA/ }).click();
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: /Start designing/ }).click();
+  el("started");
+  await page.waitForSelector("text=Recommended", { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll(".left button.card").length >= 3, null, { timeout: 120000 });
+  el("styles shown");
+  await page.waitForTimeout(12000);
+  await shot("flow-styles");
+  await page.locator(".left button.card").first().click();
+  el("style picked");
+  await page.waitForSelector("text=Mall boutique unit", { timeout: 30000 });
+  await page.locator(".left button.card", { hasText: "Mall boutique unit" }).click();
+  el("template picked");
+  await page.waitForSelector("text=Simulate visitors to watch", { timeout: 300000 }).catch(() => el("no layout msg"));
+  el("layout done");
+  await page.waitForTimeout(2500);
+  await shot("flow-layout");
+}
+if (scenario === "render") {
+  await page.goto("http://localhost:5173/?demo");
+  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "Render for client" }).click();
+  await page.waitForSelector("text=Client concept visualisation", { timeout: 120000 }).catch(() => el("no render"));
+  el("render done");
+  await page.waitForTimeout(1000);
+  await shot("render");
+}
+await browser.close();

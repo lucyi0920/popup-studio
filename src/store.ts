@@ -32,6 +32,7 @@ interface State {
   buildStage: number; // 0 shell, 1 identity, 2 fixtures, 3 products
   activity: ActivityItem[];
   busy: string | null;
+  renderView: { img: string; src: string } | null;
   setPhase: (p: Phase) => void;
   loadScene: (s: Scene) => void;
   commit: (s: Scene) => void;
@@ -64,6 +65,7 @@ export const useStore = create<State>((set, get) => ({
   buildStage: 3,
   activity: [],
   busy: null,
+  renderView: null,
   setPhase: (phase) => set({ phase }),
   loadScene: (scene) => set({ scene, history: [], future: [], selectedId: null, candidate: null }),
   commit: (s) => {

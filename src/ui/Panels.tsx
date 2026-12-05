@@ -117,7 +117,7 @@ export function ActivityPanel() {
   const items = useStore((s) => s.activity);
   const busy = useStore((s) => s.busy);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [items.length]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [items.length]);
   return (
     <div style={{ padding: "8px 14px 16px" }}>
       {items.length === 0 && <div className="muted small" style={{ padding: 4 }}>Every Gemini call and tool step appears here with its model, timing and cost.</div>}

@@ -1,20 +1,24 @@
 import { useEffect } from "react";
 import { useStore } from "./store";
 import { Workspace } from "./ui/Workspace";
+import { Landing } from "./ui/Landing";
+import { ChatPanel } from "./ui/ChatPanel";
+import { RenderOverlay } from "./ui/RenderOverlay";
 import fixtureScene from "./core/fixture-scene.json";
 import type { Scene } from "./core/types";
+import { useFlow } from "./ui/flow";
 
 export default function App() {
+  const phase = useStore((s) => s.phase);
   const scene = useStore((s) => s.scene);
   useEffect(() => {
-    if (!scene) {
+    const q = new URLSearchParams(location.search);
+    if (q.has("demo")) {
       useStore.getState().loadScene(fixtureScene as unknown as Scene);
-      useStore.getState().setPhase("workspace");
-      const q = new URLSearchParams(location.search);
-      if (q.has("sim")) useStore.setState({ simOn: true });
-      if (q.has("heat")) useStore.setState({ heatmapOn: true });
+      useStore.setState({ phase: "workspace", simOn: q.has("sim"), heatmapOn: q.has("heat") });
+      useFlow.setState({ stage: "ready" });
     }
-  }, [scene]);
-  if (!scene) return null;
-  return <Workspace />;
+  }, []);
+  if (phase === "landing" || !scene) return <Landing />;
+  return <Workspace left={<ChatPanel />} overlay={<RenderOverlay />} />;
 }

@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState } from "react";
+import { useFlow, pickStyle, pickTemplate, previewTemplate, resolveProposal, type Msg } from "./flow";
+import { ROOM_TEMPLATES } from "../core/rooms";
+import type { Room } from "../core/types";
+import { useStore } from "../store";
+import { handleCommand } from "./commands";
+
+export function ChatPanel() {
+  const msgs = useFlow((s) => s.msgs);
+  const stage = useFlow((s) => s.stage);
+  const busy = useStore((s) => s.busy);
+  const [text, setText] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs.length, busy]);
+  const send = (t = text) => {
+    if (!t.trim() || busy) return;
+    setText("");
+    handleCommand(t.trim());
+  };
+  return (
+    <>
+      <div style={{ flex: 1, overflow: "auto", padding: "14px 14px 8px" }}>
+        {msgs.map((m) => (
+          <MsgView key={m.id} m={m} />
+        ))}
+        {busy && (
+          <div className="small pulse" style={{ color: "var(--blue)", padding: "6px 2px" }}>
+            {busy}
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+      {stage === "ready" && (
+        <div style={{ borderTop: "1px solid var(--line)", padding: 12 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+            {["Fix the congestion", "Make the hero more visible", "Render for client"].map((s) => (
+              <button key={s} className="btn" style={{ fontSize: 12, padding: "5px 10px" }} onClick={() => send(s)} disabled={!!busy}>
+                {s}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && send()}
+              placeholder="Ask Gemini to change or improve the space…"
+              style={{ flex: 1, border: "1px solid var(--line)", borderRadius: 999, padding: "9px 14px", font: "inherit", fontSize: 13, outline: "none" }}
+            />
+            <button className="btn primary" onClick={() => send()} disabled={!!busy || !text.trim()}>
+              Send
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function MsgView({ m }: { m: Msg }) {
+  const stage = useFlow((s) => s.stage);
+  if (m.role === "user")
+    return (
+      <div className="fade-up" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", margin: "8px 0" }}>
+        <div style={{ background: "var(--ink)", color: "#fff", padding: "9px 13px", borderRadius: "16px 16px 4px 16px", fontSize: 13.5, lineHeight: 1.45, maxWidth: "88%" }}>{m.text}</div>
+        {m.images && m.images.length > 0 && (
+          <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+            {m.images.map((u, i) => (
+              <img key={i} src={u} alt="" style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 8 }} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  if (m.role === "ai")
+    return (
+      <div className="fade-up" style={{ margin: "10px 0", fontSize: 13.5, lineHeight: 1.55, whiteSpace: "pre-wrap" }}>
+        <span className="chip model" style={{ marginBottom: 6 }}>Gemini 4</span>
+        <div style={{ marginTop: 6 }}>{m.text}</div>
+      </div>
+    );
+  if (m.role === "error")
+    return (
+      <div className="fade-up small" style={{ margin: "10px 0", color: "var(--bad)", background: "#fff1f1", border: "1px solid #ffd5d5", borderRadius: 10, padding: 10 }}>
+        {m.text}
+      </div>
+    );
+  if (m.role === "assumptions")
+    return (
+      <div className="fade-up" style={{ margin: "6px 0 10px" }}>
+        <div className="small muted" style={{ marginBottom: 6 }}>Assumptions I made (tell me if any are wrong):</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {m.items.map((a, i) => (
+            <span key={i} className="chip" title={a.reason}>
+              <b style={{ fontWeight: 600 }}>{a.slot}:</b> {a.value}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  if (m.role === "styles")
+    return (
+      <div className="fade-up" style={{ display: "grid", gap: 8, margin: "8px 0" }}>
+        {m.options.map((o) => {
+          const sel = m.selected === o.id;
+          const disabled = stage !== "style";
+          return (
+            <button
+              key={o.id}
+              onClick={() => pickStyle(m.id, o.id)}
+              disabled={disabled && !sel}
+              className="card"
+              style={{ textAlign: "left", padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: "92px 1fr", border: sel ? "2px solid var(--ink)" : undefined, opacity: disabled && !sel ? 0.5 : 1 }}
+            >
+              <div style={{ background: "var(--soft)", height: 92 }}>
+                {o.img ? <img src={o.img} alt="" style={{ width: 92, height: 92, objectFit: "cover", display: "block" }} /> : <div className="small muted pulse" style={{ padding: 10 }}>{o.failed ? "—" : "Nano Banana…"}</div>}
+              </div>
+              <div style={{ padding: "10px 12px" }}>
+                <div style={{ fontWeight: 600, fontSize: 13.5 }}>{o.label}</div>
+                <div className="small muted" style={{ marginTop: 3, lineHeight: 1.45 }}>{o.description}</div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    );
+  if (m.role === "templates")
+    return (
+      <div className="fade-up" style={{ display: "grid", gap: 8, margin: "8px 0" }}>
+        {(Object.keys(ROOM_TEMPLATES) as Room["template"][]).map((t) => {
+          const tpl = ROOM_TEMPLATES[t];
+          const sel = m.selected === t;
+          const disabled = stage !== "space";
+          return (
+            <button
+              key={t}
+              onMouseEnter={() => previewTemplate(t)}
+              onClick={() => pickTemplate(m.id, t)}
+              disabled={disabled && !sel}
+              className="card"
+              style={{ textAlign: "left", padding: "10px 12px", border: sel ? "2px solid var(--ink)" : undefined, opacity: disabled && !sel ? 0.5 : 1 }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontWeight: 600, fontSize: 13.5 }}>{tpl.label}</span>
+                {m.recommended === t && <span className="chip model">Recommended</span>}
+              </div>
+              <div className="small muted" style={{ marginTop: 3 }}>
+                {tpl.width} × {tpl.depth} m · {tpl.area} m² · {tpl.basis}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    );
+  if (m.role === "proposal") return <ProposalView m={m} />;
+  if (m.role === "render")
+    return (
+      <div className="fade-up" style={{ margin: "10px 0" }}>
+        <span className="chip model">Nano Banana</span>
+        <img src={m.img} alt="Concept render" onClick={() => useStore.setState({ renderView: { img: m.img, src: m.src } } as any)} style={{ width: "100%", borderRadius: 12, marginTop: 8, cursor: "zoom-in", display: "block" }} />
+        <div className="small muted" style={{ marginTop: 6, lineHeight: 1.45 }}>Concept visualisation generated from the 3D layout. The 3D scene and metrics remain the source of truth.</div>
+      </div>
+    );
+  return null;
+}
+
+const ROWS: [string, string, "lower" | "higher"][] = [
+  ["peakCongestion", "Peak congestion", "lower"],
+  ["avgRouteLength", "Avg. route (m)", "lower"],
+  ["avgVisitTime", "Avg. visit (s)", "lower"],
+  ["minClearance", "Narrowest aisle (m)", "higher"],
+  ["reachability", "Reachable", "higher"],
+];
+
+function ProposalView({ m }: { m: Extract<Msg, { role: "proposal" }> }) {
+  const candidate = useStore((s) => s.candidate);
+  const approve = () => {
+    const c = useStore.getState().candidate;
+    if (!c) return;
+    useStore.getState().commit(c.scene);
+    useStore.getState().setCandidate(null);
+    resolveProposal(m.id, "approved");
+  };
+  const discard = () => {
+    useStore.getState().setCandidate(null);
+    resolveProposal(m.id, "discarded");
+  };
+  return (
+    <div className="fade-up card" style={{ margin: "10px 0", padding: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span className="chip model">Gemini 4 · proposal</span>
+        {m.resolved && <span className="chip">{m.resolved}</span>}
+      </div>
+      <div style={{ fontSize: 13.5, lineHeight: 1.5, marginTop: 8 }}>{m.summary}</div>
+      {m.tradeoffs && <div className="small muted" style={{ marginTop: 6, lineHeight: 1.45 }}>Trade-offs: {m.tradeoffs}</div>}
+      <table style={{ width: "100%", fontSize: 12.5, marginTop: 10, borderCollapse: "collapse" }}>
+        <tbody>
+          {ROWS.map(([k, label, better]) => {
+            const a = m.before?.[k];
+            const b = m.after?.[k];
+            const d = b - a;
+            const good = d !== 0 && (better === "lower" ? d < 0 : d > 0);
+            const f = (v: number) => (k === "reachability" ? `${Math.round(v * 100)}%` : v);
+            return (
+              <tr key={k} style={{ borderTop: "1px solid var(--line)" }}>
+                <td style={{ padding: "5px 0" }}>{label}</td>
+                <td style={{ textAlign: "right", color: "var(--muted)" }}>{f(a)}</td>
+                <td style={{ textAlign: "center", color: "var(--muted)", width: 22 }}>→</td>
+                <td style={{ textAlign: "right", fontWeight: 600 }} className={d === 0 ? "" : good ? "delta-good" : "delta-bad"}>
+                  {f(b)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className="small muted" style={{ marginTop: 6 }}>Same 20 visitors, same seed — measured, not estimated.</div>
+      {m.needsApproval.length > 0 && <div className="small" style={{ marginTop: 8, color: "var(--warn)" }}>Moves fixtures you edited: {m.needsApproval.join(", ")}. Approve to accept.</div>}
+      {m.issues.length > 0 && <div className="small" style={{ marginTop: 8, color: "var(--bad)" }}>Unresolved: {m.issues.join("; ")}</div>}
+      {!m.resolved && candidate && (
+        <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+          <button className="btn primary" onClick={approve}>
+            Approve
+          </button>
+          <button className="btn" onClick={discard}>
+            Discard
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
