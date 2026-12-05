@@ -6,6 +6,7 @@ import { PRESETS } from "../core/presets";
 import { footprintSummary } from "../core/validate";
 import { MATERIALS } from "../core/materials";
 import { useStore } from "../store";
+import { estimate } from "../core/cost";
 
 export const METRIC_ROWS: { key: keyof Metrics; label: string; unit: string; better: "lower" | "higher"; hint: string }[] = [
   { key: "peakCongestion", label: "Peak congestion", unit: "people / m²", better: "lower", hint: "Most visitors inside any 1×1 m area at one moment" },
@@ -18,7 +19,9 @@ export const METRIC_ROWS: { key: keyof Metrics; label: string; unit: string; bet
 
 const fmt = (k: keyof Metrics, v: number) => (k === "reachability" ? `${Math.round(v * 100)}%` : String(v));
 
-export function MetricsPanel({ metrics, compare }: { metrics: Metrics; compare?: Metrics | null }) {
+export function MetricsPanel({ metrics, compare, scene, compareScene }: { metrics: Metrics; compare?: Metrics | null; scene?: Scene; compareScene?: Scene | null }) {
+  const est = scene ? estimate(scene) : null;
+  const est2 = compareScene ? estimate(compareScene) : null;
   return (
     <div style={{ padding: "4px 16px 16px" }}>
       {METRIC_ROWS.map((r) => {
@@ -47,6 +50,28 @@ export function MetricsPanel({ metrics, compare }: { metrics: Metrics; compare?:
         Simulated: 20 visitors (60% explorers, 40% buyers), one every 1.5 s, seed 42, grid A* with 0.25 m body radius and density slowdown.
         Assumptions, not observed footfall. Visitors may overlap; no queue model.
       </div>
+      {est && (
+        <details style={{ marginTop: 14 }}>
+          <summary className="metric" style={{ cursor: "pointer", listStyle: "none" }}>
+            <span>
+              Fixture estimate <span className="muted small">SGD</span>
+            </span>
+            <span>
+              <b>S${est.total.toLocaleString()}</b>
+              {est2 && est2.total !== est.total && <span className="muted" style={{ marginLeft: 8 }}>→ S${est2.total.toLocaleString()}</span>}
+            </span>
+          </summary>
+          {est.lines.map((l) => (
+            <div key={l.id} className="small" style={{ display: "flex", justifyContent: "space-between", padding: "3px 0" }}>
+              <span>
+                {l.name} <span className="muted">· {l.basis}</span>
+              </span>
+              <span>S${l.sgd}</span>
+            </div>
+          ))}
+          <div className="small muted" style={{ marginTop: 6 }}>Indicative estimate only: excludes rent, labour, delivery and GST. Custom pieces are priced by envelope volume × material rate.</div>
+        </details>
+      )}
       {metrics.hotspots.length > 0 && (
         <div style={{ marginTop: 14 }}>
           <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>

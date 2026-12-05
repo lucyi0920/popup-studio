@@ -74,4 +74,24 @@ if (scenario === "rebrand") {
   const locked = await page.evaluate(() => window.__store.getState().scene.fixtures.filter((f) => f.locked).map((f) => [f.id, f.position]));
   console.log("locked after:", JSON.stringify(locked));
 }
+if (scenario === "bottleneck") {
+  await page.goto("http://localhost:5173/?demo");
+  await page.waitForTimeout(2500);
+  // user drags the tester table toward the entrance, creating a bottleneck
+  await page.evaluate(() => {
+    const st = window.__store.getState();
+    st.commit({ ...st.scene, fixtures: st.scene.fixtures.map((f) => (f.zone === "scent-bar" ? { ...f, position: [3.2, 4.3], rotationY: 0, userModified: true } : f)) });
+  });
+  await page.getByRole("button", { name: "Metrics" }).click();
+  await page.waitForTimeout(800);
+  await shot("bottleneck-before");
+  await page.getByRole("button", { name: "Fix the congestion" }).click();
+  await page.waitForSelector("text=Approve", { timeout: 300000 }).catch(() => el("no proposal"));
+  el("proposal");
+  await page.getByRole("button", { name: "Metrics" }).click();
+  await page.waitForTimeout(1500);
+  await shot("bottleneck-after");
+  const txt = await page.locator(".left").innerText();
+  console.log(txt.slice(-900));
+}
 await browser.close();

@@ -90,7 +90,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
       <div className="left">{left}</div>
       <div className="canvas">
         <Stage room={view.room} onMissed={() => select(null)}>
-          <SceneContent scene={view} ghost={candidate && showCandidate ? null : null} interactive={!candidate} />
+          <SceneContent scene={view} ghost={candidate && showCandidate ? scene : null} interactive={!candidate} />
           {shown && routesOn && <Routes bundle={shown} />}
           {shown && heatmapOn && <Heatmap bundle={shown} room={view.room} />}
           {shown && simOn && <Visitors bundle={shown} playing={simOn} />}
@@ -116,7 +116,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
           ))}
         </div>
         {tab === "activity" && <ActivityPanel />}
-        {tab === "metrics" && bundle && <MetricsPanel metrics={bundle.metrics} compare={candidate && candBundle ? candBundle.metrics : null} />}
+        {tab === "metrics" && bundle && <MetricsPanel metrics={bundle.metrics} compare={candidate && candBundle ? candBundle.metrics : null} scene={scene} compareScene={candidate?.scene ?? null} />}
         {tab === "inspect" && <Inspector scene={scene} />}
       </div>
     </div>

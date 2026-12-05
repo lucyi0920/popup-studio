@@ -1,32 +1,103 @@
-# React + TypeScript + Vite
+# Pop-up Studio
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**A spatial creative director powered by Gemini 4.** It reads your brand, designs the space, proves the layout works by simulating real visitors, and then improves it on its own.
 
-Currently, two official plugins are available:
+Small beauty and fragrance brands spend weeks and agency fees just to *see* a pop-up. Pop-up Studio turns a one-line brief and a moodboard into an editable 3D store. Every change, whether you make it by hand or Gemini makes it, is checked against real geometry and a seeded visitor simulation.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Live app:** https://popup-studio-8147406614.asia-southeast1.run.app
+- **Demo video:** _(link in submission)_
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## What it does
 
-## Expanding the Oxlint configuration
+1. **Understand.** You type a short prompt and add moodboard images and a product photo. Gemini 4 infers the brief, states its assumptions, and asks only two questions: style direction (shown as live Nano Banana image cards) and space type. The space templates are based on real Singapore pop-up formats: a 30 m² mall boutique, a 60 m² shophouse, and an atrium island.
+2. **Design.** Gemini 4 extracts a brand design system and reads the product photo into a 3D bottle silhouette. It then places every fixture with real coordinates and invents 1–2 **signature fixtures** in a parametric DSL. The DSL is data, not code: lathe, extrude, arch, rounded box and so on, each with a size limit.
+3. **Verify.** A deterministic validator checks bounds, overlaps, entrance clearance, wall mounting and DSL limits. Gemini repairs its own layout from the validator's messages, up to 2 rounds. A bounded nudge is the last resort, and any issue that remains is shown, never hidden.
+4. **Simulate.** 20 seeded visitors (explorers and buyers) walk the real floor plan on an A* occupancy grid. They have a 0.25 m body radius, dwell at displays, and slow down in crowds. You can watch the routes, visitors and a time-aggregated heatmap.
+5. **Improve.** Ask *"Fix the congestion"*. A Gemini 4 agent uses **function calling** to run what-if simulations on copies of the layout, looks at rendered views, and proposes a patch with **measured** before/after metrics (same seed, same visitors). You approve or discard. Locked fixtures are never touched, and fixtures you edited by hand are flagged for approval.
+6. **Rebrand.** Switch to a contrasting brand. The room and your locked fixtures stay, and the layout, signature pieces and materials are redesigned.
+7. **Render.** Nano Banana turns the verified 3D view into a client-ready concept image, shown side by side with its source.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+You can drag, rotate (R), lock (L), delete, undo and redo at any time, and every change re-runs the simulation.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## How we use Gemini 4
+
+| Step | Model | Gemini features |
+|---|---|---|
+| Brief + moodboard understanding | `gemini-4-hydrogen` | Multimodal input (4 images + product photo), JSON mode, `thinking_level: LOW` |
+| Brand design system | `gemini-4-neon` | Multimodal, JSON mode validated with Zod and retried |
+| Product photo → 3D lathe silhouette | `gemini-4-neon` | Image understanding to spatial geometry in metres |
+| Layout + signature fixtures | `gemini-4-neon` | Spatial reasoning with real coordinates; **self-repair loop** driven by validator feedback in multi-turn `contents` |
+| Layout optimisation agent | `gemini-4-neon` | **Function calling** (`run_simulation`, `render_view`, `propose_patch`), image parts in tool results, `thoughtSignature` preserved by sending back the full model `content` each turn, tool and simulation budgets |
+| Style cards, client render | `gemini-nano-banana-2.1` | Text-to-image; image-to-image from the 3D screenshot |
+
+The **Gemini activity** panel shows every call live: model, tool, latency and estimated cost. You can see which step is AI and which is deterministic.
+
+**Division of labour:** Gemini decides *what* and *why*: intent, style, placement ideas, hypotheses, trade-offs. Deterministic TypeScript decides *whether it's true*: geometry, collisions, pathfinding, simulation, metrics and cost. Gemini never computes a metric. It calls a tool and quotes the result.
+
+## Google Cloud
+
+- **Vertex AI** (Gemini API) for Nano Banana image generation. Text roles can use Vertex or the Gemini API through a per-role env switch. The server falls back across backends automatically when a shared quota returns 429.
+- **Cloud Run** (`asia-southeast1`) serves the app and a thin, stateless API proxy that holds the keys and enforces a spend cap.
+- **Secret Manager** stores the Gemini API key. Cloud Build handles source deploys.
+
+## Architecture
+
+```
+Browser (React + three.js / R3F)
+ ├─ UI: chat · 3D workspace · metrics · Gemini activity
+ ├─ core/ (pure TS, unit-tested): scene schema, DSL, OBB/SAT geometry, validator,
+ │        patch ops, occupancy grid + A*, seeded simulation, metrics, estimate
+ └─ ai/ : discovery, brand, silhouette, layout (+ self-repair), agent loop (tools run in the browser)
+            │  POST /api/gemini, /api/image
+Cloud Run (Express) ── role → model/backend map, spend guard, 429 fallback
+            ├─ Vertex AI (Nano Banana, Gemini)
+            └─ Gemini API (Gemini 4 Hydrogen / Neon)
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The agent's tools run client-side. `render_view` captures the real WebGL canvas, and `run_simulation` uses the same engine as the UI, so the numbers Gemini sees are the numbers you see.
+
+## The hard parts and how we verified them
+
+- **Rotated-fixture geometry.** OBB footprints come from arbitrary DSL parts, and overlap uses the separating-axis theorem with a minimum-translation vector. Wall mounting and the entrance keep-clear zone are validated too.
+- **Navigation.** A 0.1 m grid with obstacles inflated by the body radius, 8-neighbour A* with no corner cutting, string-pulled paths, interaction anchors with fallback, and an aisle-width metric from a distance transform.
+- **Simulation and metrics.** Peak congestion is the most visitors inside any 1 × 1 m window at one moment. It is computed from the same trace that drives the animation.
+- **Generative reliability.** Gemini's layouts must pass the validator before they are shown.
+
+**Tests:** `npm test` runs 12 Vitest tests: SAT overlap including rotation and touching, validation codes, nudge respecting locks, A* correctness and no corner cutting, unreachable detection, simulation determinism (same seed gives the same metrics), and the patch lock and approval rules.
+
+**Layout eval:** `npx tsx --env-file=.env scripts/eval-layout.ts 5 LOW` runs the real Gemini layout pipeline repeatedly and writes [`eval/results.md`](eval/results.md):
+
+<!--EVAL-->
+
+**End-to-end:** `node scripts/e2e.mjs <flow|agent|rebrand|render>` drives the real app in Chrome and screenshots each step.
+
+## Honest limits
+
+- Visitor behaviour (mix, dwell, speed) is assumed, not observed footfall. Visitors can overlap, and there is no queue model. This is a planning aid, not a safety or compliance tool.
+- Costs are indicative and labelled as estimates: they exclude rent, labour, delivery and GST.
+- Concept renders are visualisations. The 3D scene and its metrics are the source of truth.
+- Sample brands (AURA, FORMULA 01) and their imagery are fictional and were generated with Nano Banana.
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env     # fill GEMINI_API_KEY and/or GOOGLE_CLOUD_PROJECT
+npm run server           # API on :8080
+npm run dev              # app on :5173
+npm test
+```
+
+## Deploy
+
+```bash
+gcloud run deploy popup-studio --source . --region asia-southeast1 --allow-unauthenticated \
+  --set-env-vars GOOGLE_CLOUD_PROJECT=<project>,GOOGLE_CLOUD_LOCATION=global,BACKEND_CHAT=studio,BACKEND_DESIGN=studio,BACKEND_AGENT=studio \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest
+```
+
+## License
+
+MIT

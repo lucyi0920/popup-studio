@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { Scene } from "../core/types";
 import { defLookup, defMetrics } from "../core/dsl";
 import { PRESETS } from "../core/presets";
@@ -75,7 +75,7 @@ export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { 
           const def = defs.get(f.defId);
           if (!def) return null;
           return (
-            <group key={f.id} onPointerDown={onDown(f.id)}>
+            <Rise key={f.id} delay={i * 0.09} onPointerDown={onDown(f.id)}>
               <FixtureMesh
                 fixture={f}
                 def={def}
@@ -86,7 +86,7 @@ export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { 
                 key={`${f.id}-${i}`}
               />
               {overlapIds.has(f.id) && <Footprint scene={scene} id={f.id} color="#E5484D" />}
-            </group>
+            </Rise>
           );
         })}
       {ghost &&
@@ -115,5 +115,26 @@ function Footprint({ scene, id, color }: { scene: Scene; id: string; color: stri
       <planeGeometry args={[m.w + 0.06, m.d + 0.06]} />
       <meshBasicMaterial color={color} transparent opacity={0.35} />
     </mesh>
+  );
+}
+
+/** Fixtures rise out of the floor when they first appear (staged build). */
+function Rise({ delay, children, onPointerDown }: { delay: number; children: React.ReactNode; onPointerDown?: (e: ThreeEvent<PointerEvent>) => void }) {
+  const g = useRef<THREE.Group>(null);
+  const start = useRef<number | null>(null);
+  const done = useRef(false);
+  useFrame(({ clock }) => {
+    if (done.current || !g.current) return;
+    if (start.current === null) start.current = clock.elapsedTime;
+    const t = Math.min(1, Math.max(0, (clock.elapsedTime - start.current - delay) / 0.55));
+    const e = 1 - Math.pow(1 - t, 3);
+    g.current.scale.set(1, Math.max(0.001, e), 1);
+    g.current.position.y = (1 - e) * -0.05;
+    if (t >= 1) done.current = true;
+  });
+  return (
+    <group ref={g} scale={[1, 0.001, 1]} onPointerDown={onPointerDown}>
+      {children}
+    </group>
   );
 }
