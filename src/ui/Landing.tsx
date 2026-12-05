@@ -50,7 +50,7 @@ export function Landing() {
         <h1 className="serif" style={{ fontSize: "clamp(32px, 6vw, 52px)", lineHeight: 1.04, margin: "0 0 14px" }}>
           Design a 3D pop-up.
           <br />
-          <span className="muted">Test how visitors move.</span>
+          <span className="muted">See how visitors move.</span>
         </h1>
         <p className="muted" style={{ fontSize: 15, lineHeight: 1.6, margin: "0 0 26px", maxWidth: 600 }}>
           Gemini 4 turns your brief and moodboard into an editable 3D pop-up with a visitor journey, then tests the layout with simulated visitors and

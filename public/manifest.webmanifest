@@ -1,7 +1,7 @@
 {
   "name": "Pop-up Studio",
   "short_name": "Pop-up Studio",
-  "description": "Design a 3D pop-up with Gemini 4 and test how visitors move.",
+  "description": "Design a 3D pop-up with Gemini 4 and see how visitors move.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f4f1",
