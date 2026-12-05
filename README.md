@@ -32,7 +32,7 @@ You can drag, rotate (R), lock (L), delete, undo and redo at any time, and every
 | Layout optimisation agent | `gemini-4-neon` | **Function calling** (`run_simulation`, `render_view`, `propose_patch`), image parts in tool results, `thoughtSignature` preserved by sending back the full model `content` each turn, tool and simulation budgets |
 | Style cards, client render | `gemini-nano-banana-2.1` | Text-to-image; image-to-image from the 3D screenshot |
 
-The **Gemini activity** panel shows every call live: model, tool, latency and estimated cost. You can see which step is AI and which is deterministic.
+The **Gemini activity** panel shows every call live: model, tool and latency (per-call cost is logged too). You can see which step is AI and which is deterministic.
 
 **Division of labour:** Gemini decides *what* and *why*: intent, style, placement ideas, hypotheses, trade-offs. Deterministic TypeScript decides *whether it's true*: geometry, collisions, pathfinding, simulation, metrics and cost. Gemini never computes a metric. It calls a tool and quotes the result.
 
@@ -48,7 +48,7 @@ The **Gemini activity** panel shows every call live: model, tool, latency and es
 Browser (React + three.js / R3F)
  ├─ UI: chat · 3D workspace · metrics · Gemini activity
  ├─ core/ (pure TS, unit-tested): scene schema, DSL, OBB/SAT geometry, validator,
- │        patch ops, occupancy grid + A*, seeded simulation, metrics, estimate
+ │        patch ops, occupancy grid + A*, seeded simulation, metrics
  └─ ai/ : discovery, brand, silhouette, layout (+ self-repair), agent loop (tools run in the browser)
             │  POST /api/gemini, /api/image
 Cloud Run (Express) ── role → model/backend map, spend guard, 429 fallback
@@ -86,9 +86,14 @@ What we learned: our first version forced a strict, deeply nested `responseSchem
 ## Honest limits
 
 - Visitor behaviour (mix, dwell, speed) is assumed, not observed footfall. Visitors can overlap, and there is no queue model. This is a planning aid, not a safety or compliance tool.
-- Costs are indicative and labelled as estimates: they exclude rent, labour, delivery and GST.
+- No price estimates are shown: without verified supplier data, a number would be invented.
 - Concept renders are visualisations. The 3D scene and its metrics are the source of truth.
 - Sample brands (AURA, FORMULA 01) and their imagery are fictional and were generated with Nano Banana.
+
+## What's next
+
+- **Venue and supplier partnerships:** real rental rates for malls and atriums, and verified prices for fixtures, so the plan can carry a budget that is sourced, not guessed.
+- **Floor-plan import** for real venues, and **queue / capacity modelling** for experience stations.
 
 ## Run locally
 

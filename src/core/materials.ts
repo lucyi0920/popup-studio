@@ -23,19 +23,3 @@ export const MATERIALS: Record<MaterialId, PbrSpec> = {
   "olive-velvet": { color: "#6B6B3F", roughness: 1, metalness: 0, label: "Olive velvet" },
   "frosted-acrylic": { color: "#F4F6FA", roughness: 0.45, metalness: 0, transmission: 0.35, label: "Frosted acrylic" },
 };
-
-/** Indicative SGD cost per m³ of envelope volume, used only for labelled estimates. */
-export const MATERIAL_RATE_SGD: Record<MaterialId, number> = {
-  travertine: 900,
-  oak: 600,
-  brass: 1400,
-  "ivory-plaster": 350,
-  linen: 300,
-  "frosted-glass": 900,
-  chrome: 1300,
-  "cobalt-lacquer": 700,
-  mirror: 800,
-  concrete: 400,
-  "olive-velvet": 500,
-  "frosted-acrylic": 650,
-};

@@ -1,4 +1,5 @@
 import type { Scene } from "../core/types";
+import { MATERIAL_IDS } from "../core/types";
 import { applyPatch, type Op } from "../core/patch";
 import { geometricIssues } from "../core/validate";
 import { defLookup } from "../core/dsl";
@@ -17,11 +18,12 @@ const MAX_SIMS = 3;
 
 const OPS_SCHEMA = {
   type: "array",
-  description: "Edits to apply. Allowed ops: move {id, position:[x,z]}, rotate {id, rotationY}, swap {id, defId}, remove {id}. Never touch locked fixtures; never remove the hero.",
+  description: "Edits to apply. Allowed ops: move {id, position:[x,z]}, rotate {id, rotationY}, swap {id, defId}, remove {id}, setMaterial {id, material} (whole fixture). Never touch locked fixtures; never remove the hero.",
   items: {
     type: "object",
     properties: {
-      op: { type: "string", enum: ["move", "rotate", "swap", "remove"] },
+      op: { type: "string", enum: ["move", "rotate", "swap", "remove", "setMaterial"] },
+      material: { type: "string", enum: [...MATERIAL_IDS] },
       id: { type: "string" },
       position: { type: "array", items: { type: "number" } },
       rotationY: { type: "number" },
@@ -59,7 +61,7 @@ const TOOLS = [
 ];
 
 const SYSTEM = `You are the layout optimisation agent inside Pop-up Studio. You improve a retail pop-up layout using tools, not guesses.
-Goal (unless the user says otherwise): reduce peakCongestion and avgRouteLength while keeping the brand's design intent.
+Goal (unless the user says otherwise): reduce peakCongestion and avgRouteLength while keeping the brand's design intent. If the user asks for something specific (a position, a material, visibility), do exactly that and verify it doesn't break the hard constraints.
 Hard constraints: no collisions, reachability must stay 1.0, narrowest aisle (minClearance) ≥ 0.9 m where possible, never edit locked fixtures, never remove the hero, never add fixtures.
 Method: study the hotspots and the image, form a hypothesis (e.g. "the scent bar sits on the main route next to the hero, so dwelling visitors block the aisle"), test concrete edits with run_simulation, iterate at most ${MAX_SIMS} times, then call propose_patch with the best verified ops.
 Coordinates: metres, origin back-left, x → right, z → front (shopfront at z = depth). rotationY degrees, 0 = facing the shopfront; 90 = against the left wall facing +x; -90 = against the right wall facing -x.

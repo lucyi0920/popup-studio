@@ -5,11 +5,25 @@ import type { Room } from "../core/types";
 import { useStore } from "../store";
 import { handleCommand } from "./commands";
 
+const EXAMPLES = [
+  "Make the hero visible from the entrance",
+  "Widen the main aisle to at least 1 m",
+  "Move the scent bar closer to the window",
+  "Make the counter brass",
+  "Rotate the bench to face the arch",
+  "Make it more instagrammable",
+];
+
 export function ChatPanel() {
   const msgs = useFlow((s) => s.msgs);
   const stage = useFlow((s) => s.stage);
   const busy = useStore((s) => s.busy);
   const [text, setText] = useState("");
+  const [exampleIdx, setExampleIdx] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setExampleIdx((i) => (i + 1) % EXAMPLES.length), 3500);
+    return () => window.clearInterval(t);
+  }, []);
   const brandName = useStore((s) => s.scene?.brand.name ?? "");
   const rebrandLabel = brandName.toUpperCase().includes("FORMULA") ? "Rebrand for AURA" : "Rebrand for FORMULA 01";
   const end = useRef<HTMLDivElement>(null);
@@ -38,7 +52,7 @@ export function ChatPanel() {
             Ask Gemini <span className="muted" style={{ fontWeight: 400 }}>— it edits the layout, tests it in simulation, then asks you to approve</span>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-            {["Reimagine as an experience", "Fix the congestion", rebrandLabel, "Render for client"].map((s) => (
+            {["Reimagine as an experience", "Fix the congestion", "Design the walls", rebrandLabel, "Render for client"].map((s) => (
               <button key={s} className="btn" style={{ fontSize: 12, padding: "5px 10px" }} onClick={() => send(s)} disabled={!!busy}>
                 {s}
               </button>
@@ -49,7 +63,7 @@ export function ChatPanel() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder="e.g. Move the scent bar near the window"
+              placeholder={`e.g. ${EXAMPLES[exampleIdx]}`}
               style={{ flex: 1, border: "1px solid var(--line)", borderRadius: 999, padding: "9px 14px", font: "inherit", fontSize: 13, outline: "none" }}
             />
             <button className="btn primary" onClick={() => send()} disabled={!!busy || !text.trim()}>
