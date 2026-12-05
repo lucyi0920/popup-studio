@@ -16,6 +16,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
   const candidate = useStore((s) => s.candidate);
   const showCandidate = useStore((s) => s.showCandidate);
   const simOn = useStore((s) => s.simOn);
+  const simSpeed = useStore((s) => s.simSpeed);
   const heatmapOn = useStore((s) => s.heatmapOn);
   const routesOn = useStore((s) => s.routesOn);
   const select = useStore((s) => s.select);
@@ -72,6 +73,15 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
         <button className={`btn ${simOn ? "on" : ""}`} onClick={() => toggle("simOn")}>
           {simOn ? "❚❚ Visitors" : "▶ Simulate visitors"}
         </button>
+        {simOn && (
+          <div style={{ display: "flex", background: "var(--soft)", borderRadius: 999, padding: 3 }} title="Playback speed (× real time)">
+            {[1, 2, 4].map((v) => (
+              <button key={v} className={`btn ${simSpeed === v ? "on" : ""}`} style={{ border: 0, padding: "5px 10px" }} onClick={() => useStore.setState({ simSpeed: v })}>
+                {v}×
+              </button>
+            ))}
+          </div>
+        )}
         <button className={`btn ${routesOn ? "on" : ""}`} onClick={() => toggle("routesOn")}>
           Routes
         </button>

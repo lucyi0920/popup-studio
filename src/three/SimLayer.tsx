@@ -4,8 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import type { SimBundle } from "../ui/useSim";
 import { HEAT_CELL } from "../core/metrics";
+import { useStore } from "../store";
 
-const PLAYBACK_SECONDS = 22; // whole simulated session compressed into ~22 s
 
 export function Routes({ bundle, color = "#2F6BFF" }: { bundle: SimBundle; color?: string }) {
   const lines = useMemo(() => {
@@ -41,7 +41,7 @@ export function Visitors({ bundle, playing }: { bundle: SimBundle; playing: bool
     const frames = bundle.sim.frames;
     if (!m || !frames.length) return;
     const total = frames[frames.length - 1].t;
-    if (playing) t.current = (t.current + dt * (total / PLAYBACK_SECONDS)) % (total + 2);
+    if (playing) t.current = (t.current + dt * useStore.getState().simSpeed) % (total + 2);
     const f = Math.min(frames.length - 1, t.current / bundle.sim.config.frameEvery);
     const i0 = Math.floor(f);
     const i1 = Math.min(frames.length - 1, i0 + 1);

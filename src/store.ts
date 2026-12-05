@@ -30,6 +30,8 @@ interface State {
   simOn: boolean;
   heatmapOn: boolean;
   routesOn: boolean;
+  /** Playback speed of the visitor simulation, as a multiple of real time. */
+  simSpeed: number;
   activity: ActivityItem[];
   busy: string | null;
   renderView: { img: string; src: string } | null;
@@ -68,6 +70,7 @@ export const useStore = create<State>((set, get) => ({
   simOn: false,
   heatmapOn: false,
   routesOn: true,
+  simSpeed: 2,
   activity: [],
   busy: null,
   renderView: null,
