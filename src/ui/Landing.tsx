@@ -83,6 +83,11 @@ export function Landing() {
             </button>
           ))}
         </div>
+        <div className="small" style={{ marginTop: 10 }}>
+          <a href="/?demo" style={{ color: "var(--ink-2)" }}>
+            Short on time? Open a layout Gemini 4 generated earlier →
+          </a>
+        </div>
         <div className="small muted" style={{ marginTop: 28, lineHeight: 1.6 }}>
           Gemini 4 (Hydrogen · Neon) · Nano Banana · Vertex AI · Cloud Run. Sample brands and their imagery are fictional and AI-generated.
         </div>

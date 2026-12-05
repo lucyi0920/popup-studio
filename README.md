@@ -69,7 +69,17 @@ The agent's tools run client-side. `render_view` captures the real WebGL canvas,
 
 **Layout eval:** `npx tsx --env-file=.env scripts/eval-layout.ts 5 LOW` runs the real Gemini layout pipeline repeatedly and writes [`eval/results.md`](eval/results.md):
 
-<!--EVAL-->
+| Metric (5 runs, `gemini-4-neon`, thinking LOW, AURA brief, 30 m² boutique) | Result |
+|---|---|
+| Valid on first try (no repair needed) | **5 / 5** |
+| Valid after self-repair | 5 / 5 |
+| Deterministic nudge needed | 0 / 5 |
+| Latency p50 / p90 | 42 s / 50 s |
+| Cost per layout | ~US$0.09 |
+
+What we learned: our first version forced a strict, deeply nested `responseSchema`. The decoder either rejected it ("too many states") or produced degenerate output (empty arrays, runaway numbers), and 0 of 3 attempts were valid. We switched to JSON mode, gave the model the target type in the prompt, and let our own validator plus Gemini's self-repair loop enforce correctness. After that, 5 of 5 were valid on the first try. HIGH thinking took 2–3× longer (74–124 s) and was no more valid than LOW on this task.
+
+**Agent check (end-to-end, real Gemini):** we dragged the tester table into the entrance path and asked "Fix the congestion". Gemini ran 3 `run_simulation` experiments and proposed moving the scent bar to the right wall. Measured peak congestion fell from **13 to 9** and average route from 20.7 m to 18.9 m, with reachability unchanged at 100%. On the untouched layout, the narrowest aisle widened from 0.6 m to 0.9 m.
 
 **End-to-end:** `node scripts/e2e.mjs <flow|agent|rebrand|render>` drives the real app in Chrome and screenshots each step.
 

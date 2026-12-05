@@ -1,6 +1,7 @@
 // Drives the local app in system Chrome. Usage: node scripts/e2e.mjs <scenario> <outdir>
 import { chromium } from "playwright-core";
 const [scenario = "agent", out = "/tmp"] = process.argv.slice(2);
+const BASE = process.env.BASE || "http://localhost:5173";
 const browser = await chromium.launch({
   executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   headless: true,
@@ -13,7 +14,7 @@ const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
 const t0 = Date.now();
 const el = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`);
 if (scenario === "agent") {
-  await page.goto("http://localhost:5173/?demo");
+  await page.goto(`${BASE}/?demo`);
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: "Fix the congestion" }).click();
   el("clicked fix");
@@ -26,7 +27,7 @@ if (scenario === "agent") {
   await shot("agent-activity");
 }
 if (scenario === "flow") {
-  await page.goto("http://localhost:5173/");
+  await page.goto(`${BASE}/`);
   await page.getByRole("button", { name: /AURA/ }).click();
   await page.waitForTimeout(1500);
   await page.getByRole("button", { name: /Start designing/ }).click();
@@ -47,7 +48,7 @@ if (scenario === "flow") {
   await shot("flow-layout");
 }
 if (scenario === "render") {
-  await page.goto("http://localhost:5173/?demo");
+  await page.goto(`${BASE}/?demo`);
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: "Render for client" }).click();
   await page.waitForSelector("text=Client concept visualisation", { timeout: 120000 }).catch(() => el("no render"));
@@ -56,7 +57,7 @@ if (scenario === "render") {
   await shot("render");
 }
 if (scenario === "rebrand") {
-  await page.goto("http://localhost:5173/?demo");
+  await page.goto(`${BASE}/?demo`);
   await page.waitForTimeout(2500);
   await page.evaluate(() => {
     const st = window.__store.getState();
@@ -75,7 +76,7 @@ if (scenario === "rebrand") {
   console.log("locked after:", JSON.stringify(locked));
 }
 if (scenario === "bottleneck") {
-  await page.goto("http://localhost:5173/?demo");
+  await page.goto(`${BASE}/?demo`);
   await page.waitForTimeout(2500);
   // user drags the tester table toward the entrance, creating a bottleneck
   await page.evaluate(() => {
