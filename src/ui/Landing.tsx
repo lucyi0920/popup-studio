@@ -2,10 +2,12 @@ import { useRef, useState } from "react";
 import { SAMPLE_BRIEFS, type SampleBrief } from "../core/samples";
 import { toInline, type InlineImage } from "../ai/api";
 import { startFlow } from "./flow";
+import { deleteDesign, openDesign, useHistory } from "./history";
 import { useStore } from "../store";
 
 export function Landing() {
   const current = useStore((s) => s.scene);
+  const designs = useHistory((s) => s.designs);
   const [brief, setBrief] = useState("");
   const [mood, setMood] = useState<InlineImage[]>([]);
   const [product, setProduct] = useState<InlineImage | null>(null);
@@ -109,6 +111,30 @@ export function Landing() {
             Short on time? Open a layout Gemini 4 generated earlier →
           </a>
         </div>
+        {designs.length > 0 && (
+          <div style={{ marginTop: 30 }}>
+            <div className="small" style={{ fontWeight: 600, marginBottom: 10 }}>
+              Your designs <span className="muted" style={{ fontWeight: 400 }}>· saved in this browser</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 10 }}>
+              {designs.map((d) => (
+                <div key={d.id} className="card" style={{ position: "relative", overflow: "hidden" }}>
+                  <button onClick={() => openDesign(d.id)} style={{ display: "block", width: "100%", border: 0, padding: 0, background: "transparent", textAlign: "left" }}>
+                    <div style={{ height: 96, background: "var(--soft)" }}>{d.thumb && <img src={d.thumb} alt="" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} />}</div>
+                    <div style={{ padding: "8px 10px" }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.brand}</div>
+                      <div className="small muted" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.concept ?? d.template}</div>
+                      <div className="small muted">{new Date(d.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
+                    </div>
+                  </button>
+                  <button title="Remove from history" onClick={() => deleteDesign(d.id)} style={{ position: "absolute", top: 6, right: 6, border: 0, borderRadius: 999, width: 22, height: 22, background: "rgba(255,255,255,0.9)", fontSize: 12, lineHeight: "22px", padding: 0 }}>
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="small muted" style={{ marginTop: 28, lineHeight: 1.6 }}>
           Gemini 4 (Hydrogen · Neon) · Nano Banana · Vertex AI · Cloud Run. Sample brands and their imagery are fictional and AI-generated.
         </div>

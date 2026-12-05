@@ -7,6 +7,7 @@ import { RenderOverlay } from "./ui/RenderOverlay";
 import fixtureScene from "./core/fixture-scene.json";
 import type { Scene } from "./core/types";
 import { useFlow } from "./ui/flow";
+import { newDesignId } from "./ui/history";
 
 export default function App() {
   const phase = useStore((s) => s.phase);
@@ -17,6 +18,7 @@ export default function App() {
       useStore.getState().loadScene(fixtureScene as unknown as Scene);
       useStore.setState({ phase: "workspace", simOn: q.has("sim"), heatmapOn: q.has("heat") });
       useFlow.setState({ stage: "ready" });
+      newDesignId();
       useFlow.setState({ msgs: [{ id: 0, role: "ai", text: `Example layout generated earlier by Gemini 4 for the fictional brand AURA. ${(fixtureScene as any).rationale ?? ""}\n\nPress ▶ Simulate visitors, drag a fixture, or ask me to improve the layout.` }] });
     }
   }, []);

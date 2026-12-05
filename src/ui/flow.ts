@@ -263,6 +263,9 @@ export async function pickTemplate(msgId: number, t: Room["template"]) {
       rationale: res.rationale,
     });
     useFlow.setState({ stage: "ready" });
+    const { newDesignId, saveCurrent } = await import("./history");
+    newDesignId();
+    setTimeout(saveCurrent, 2500);
   } catch (e: any) {
     push({ role: "error", text: `Generation failed: ${e.message}` });
     useFlow.setState({ stage: "space" });
