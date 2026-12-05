@@ -1,12 +1,13 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
-import type { Scene } from "../core/types";
-import { defLookup, defMetrics } from "../core/dsl";
+import { Html, Line } from "@react-three/drei";
+import type { Fixture, FixtureDef, Scene } from "../core/types";
+import { defLookup, defMetrics, fixtureObb } from "../core/dsl";
 import { PRESETS } from "../core/presets";
 import { useStore } from "../store";
 import { FixtureMesh } from "./FixtureMesh";
+import { obbCorners } from "../core/geometry";
 import { Room } from "./Room";
 import { geometricIssues, poseIsLegal } from "../core/validate";
 
@@ -89,16 +90,18 @@ export function SceneContent({ scene, ghost, interactive = true }: { scene: Scen
           const def = defs.get(f.defId);
           if (!def) return null;
           return (
-            <Rise key={f.id} delay={i * 0.09} onPointerDown={onDown(f.id)}>
-              <FixtureMesh
-                fixture={f}
-                def={def}
-                products={scene.products.filter((p) => p.parentId === f.id)}
-                profiles={profiles}
-                selected={selectedId === f.id}
-                rise={1}
-                key={`${f.id}-${i}`}
-              />
+            <Rise key={f.id} delay={i * 0.09} onPointerDown={onDown(f.id)} cursor={interactive ? (f.locked ? "not-allowed" : "grab") : "auto"}>
+              <Pose x={f.position[0]} z={f.position[1]} rot={f.rotationY} animate={!!ghost}>
+                <FixtureMesh
+                  fixture={{ ...f, position: [0, 0], rotationY: 0 }}
+                  def={def}
+                  products={scene.products.filter((p) => p.parentId === f.id)}
+                  profiles={profiles}
+                  selected={selectedId === f.id}
+                  rise={1}
+                  key={`${f.id}-${i}`}
+                />
+              </Pose>
               {overlapIds.has(f.id) && <Footprint scene={scene} id={f.id} color="#E5484D" />}
             </Rise>
           );
@@ -109,7 +112,7 @@ export function SceneContent({ scene, ghost, interactive = true }: { scene: Scen
           const def = ghostDefs.get(f.defId);
           const orig = scene.fixtures.find((x) => x.id === f.id);
           if (!def || (orig && orig.position[0] === f.position[0] && orig.position[1] === f.position[1] && orig.rotationY === f.rotationY && orig.defId === f.defId)) return null;
-          return <FixtureMesh key={`g-${f.id}`} fixture={f} def={def} products={[]} profiles={profiles} ghost />;
+          return <BeforeMarker key={`g-${f.id}`} before={f} beforeDef={def} after={orig} height={orig && defs.get(orig.defId) ? defMetrics(defs.get(orig.defId)!).height : 1} />;
         })}
       {/* labels: Gemini-designed pieces, and the selected fixture */}
       {scene.fixtures.map((f) => {
@@ -120,7 +123,9 @@ export function SceneContent({ scene, ghost, interactive = true }: { scene: Scen
           if (!sig && !sel) return null;
           const h = defMetrics(def).height;
           return (
-            <Html key={`lbl-${f.id}`} position={[f.position[0], h + 0.18, f.position[1]]} center zIndexRange={[2, 0]} style={{ pointerEvents: "none" }}>
+            <Html key={`lbl-${f.id}`} position={[f.position[0], h + 0.18, f.position[1]]} center zIndexRange={[2, 0]} style={{ pointerEvents: sel && interactive ? "auto" : "none" }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+              {sel && interactive && <FixtureToolbar id={f.id} locked={f.locked} hero={f.zone === "hero"} />}
               <div
                 style={{
                   whiteSpace: "nowrap",
@@ -137,7 +142,8 @@ export function SceneContent({ scene, ghost, interactive = true }: { scene: Scen
               >
                 {sig ? "✦ Designed by Gemini · " : ""}
                 {f.label || def.name}
-                {f.locked ? " · 🔒" : ""}
+                {f.locked ? " · locked" : ""}
+              </div>
               </div>
             </Html>
           );
@@ -164,7 +170,7 @@ function Footprint({ scene, id, color }: { scene: Scene; id: string; color: stri
 }
 
 /** Fixtures rise out of the floor when they first appear (staged build). */
-function Rise({ delay, children, onPointerDown }: { delay: number; children: React.ReactNode; onPointerDown?: (e: ThreeEvent<PointerEvent>) => void }) {
+function Rise({ delay, children, onPointerDown, cursor = "auto" }: { delay: number; children: React.ReactNode; onPointerDown?: (e: ThreeEvent<PointerEvent>) => void; cursor?: string }) {
   const g = useRef<THREE.Group>(null);
   const start = useRef<number | null>(null);
   const done = useRef(false);
@@ -178,8 +184,116 @@ function Rise({ delay, children, onPointerDown }: { delay: number; children: Rea
     if (t >= 1) done.current = true;
   });
   return (
-    <group ref={g} scale={[1, 0.001, 1]} onPointerDown={onPointerDown}>
+    <group
+      ref={g}
+      scale={[1, 0.001, 1]}
+      onPointerDown={onPointerDown}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        document.body.style.cursor = cursor;
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = "auto";
+      }}
+    >
       {children}
     </group>
+  );
+}
+
+/** "Before" position of a fixture the proposal moved: dashed floor outline plus an arrow to where it went. */
+function BeforeMarker({ before, beforeDef, after, height }: { before: Fixture; beforeDef: FixtureDef; after?: Fixture; height: number }) {
+  const outline = useMemo(() => {
+    const c = obbCorners(fixtureObb(before, beforeDef));
+    return [...c, c[0]].map(([x, z]) => new THREE.Vector3(x, 0.015, z));
+  }, [before, beforeDef]);
+  const arrow = useMemo(() => {
+    if (!after) return null;
+    const a = new THREE.Vector3(before.position[0], 0.02, before.position[1]);
+    const b = new THREE.Vector3(after.position[0], 0.02, after.position[1]);
+    const len = a.distanceTo(b);
+    if (len < 0.05) return null;
+    const dir = b.clone().sub(a).normalize();
+    const side = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(0.09);
+    const tip = b.clone().sub(dir.clone().multiplyScalar(0.05));
+    const base = tip.clone().sub(dir.clone().multiplyScalar(0.16));
+    return { shaft: [a, base], head: [base.clone().add(side), tip, base.clone().sub(side)] };
+  }, [before, after]);
+  return (
+    <group>
+      <Line points={outline} color="#2F6BFF" lineWidth={1.6} dashed dashSize={0.08} gapSize={0.06} />
+      {arrow && <Line points={arrow.shaft} color="#2F6BFF" lineWidth={2} />}
+      {arrow && <Line points={arrow.head} color="#2F6BFF" lineWidth={2} />}
+      {after && (
+        <Html position={[after.position[0], height + 0.45, after.position[1]]} center zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
+          <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, color: "#fff", background: "#2F6BFF", borderRadius: 999, padding: "3px 9px", fontFamily: "Inter, system-ui", boxShadow: "0 2px 8px rgba(47,107,255,0.35)" }}>
+            {changeLabel(before, after)}
+          </div>
+        </Html>
+      )}
+      {!after && (
+        <Html position={[before.position[0], 0.4, before.position[1]]} center style={{ pointerEvents: "none" }}>
+          <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, color: "#fff", background: "#E5484D", borderRadius: 999, padding: "3px 9px", fontFamily: "Inter, system-ui" }}>Removed</div>
+        </Html>
+      )}
+    </group>
+  );
+}
+
+function changeLabel(before: Fixture, after: Fixture) {
+  const parts: string[] = [];
+  const d = Math.hypot(after.position[0] - before.position[0], after.position[1] - before.position[1]);
+  if (d >= 0.05) parts.push(`Moved ${d.toFixed(1)} m`);
+  const r = Math.round((((after.rotationY - before.rotationY) % 360) + 540) % 360 - 180);
+  if (r) parts.push(`Rotated ${r > 0 ? "+" : ""}${r}°`);
+  if (after.defId !== before.defId) parts.push("Swapped");
+  return parts.join(" · ") || "Changed";
+}
+
+/** Holds a fixture's world pose; when `animate` is on (comparing before/after), it glides to new poses instead of jumping. */
+function Pose({ x, z, rot, animate, children }: { x: number; z: number; rot: number; animate: boolean; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  const target = useRef({ x, z, r: (rot * Math.PI) / 180 });
+  target.current = { x, z, r: (rot * Math.PI) / 180 };
+  useFrame((_, dt) => {
+    const o = g.current;
+    if (!o) return;
+    const t = target.current;
+    const k = animate ? 1 - Math.exp(-dt * 7) : 1;
+    o.position.x += (t.x - o.position.x) * k;
+    o.position.z += (t.z - o.position.z) * k;
+    o.rotation.y += (t.r - o.rotation.y) * k;
+  });
+  return (
+    <group ref={g} position={[x, 0, z]} rotation={[0, (rot * Math.PI) / 180, 0]}>
+      {children}
+    </group>
+  );
+}
+
+function FixtureToolbar({ id, locked, hero }: { id: string; locked: boolean; hero: boolean }) {
+  const st = useStore.getState();
+  const B = ({ label, title, onClick, disabled }: { label: string; title: string; onClick: () => void; disabled?: boolean }) => (
+    <button
+      title={title}
+      disabled={disabled}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      style={{ border: 0, background: "transparent", color: disabled ? "#bbb" : "#161616", fontSize: 12, fontWeight: 600, padding: "5px 9px", borderRadius: 8, cursor: disabled ? "default" : "pointer", fontFamily: "Inter, system-ui" }}
+    >
+      {label}
+    </button>
+  );
+  const f = () => useStore.getState().scene?.fixtures.find((x) => x.id === id);
+  return (
+    <div style={{ display: "flex", gap: 2, background: "rgba(255,255,255,0.97)", border: "1px solid #e7e5e0", borderRadius: 10, padding: 3, boxShadow: "0 6px 20px rgba(0,0,0,0.12)" }}>
+      <B label="Rotate" title="Rotate 15° (R)" disabled={locked} onClick={() => st.editFixture(id, { rotationY: ((f()?.rotationY ?? 0) + 15) % 360 })} />
+      <B label="Duplicate" title="Duplicate (D)" onClick={() => st.duplicateFixture(id)} />
+      <B label={locked ? "Unlock" : "Lock"} title="Lock (L): Gemini will never move it" onClick={() => st.toggleLock(id)} />
+      <B label="Delete" title={hero ? "The hero display can't be deleted" : "Delete (⌫)"} disabled={locked || hero} onClick={() => st.removeFixture(id)} />
+    </div>
   );
 }

@@ -105,3 +105,8 @@ export const DEFAULT_VISITORS = {
   rationale: "Default assumption: most pop-up visitors browse or try the experience; a minority buy on the spot.",
   source: "default" as const,
 };
+
+/** Where visitors arrive and leave: the front (shopfront / concourse) if it has an opening, else the first entrance. */
+export function mainEntrance(room: Room) {
+  return room.entrances.find((e) => e.side === "front") ?? room.entrances[0];
+}

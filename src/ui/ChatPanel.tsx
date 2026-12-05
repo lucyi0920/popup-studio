@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useFlow, pickStyle, pickTemplate, previewTemplate, resolveProposal, type Msg } from "./flow";
+import { useFlow, pickStyle, pickTemplate, previewTemplate, resolveProposal, decideProposal, type Msg } from "./flow";
 import { ROOM_TEMPLATES } from "../core/rooms";
 import type { Room } from "../core/types";
 import { useStore } from "../store";
@@ -247,16 +247,14 @@ const ROWS: [string, string, "lower" | "higher"][] = [
 
 function ProposalView({ m }: { m: Extract<Msg, { role: "proposal" }> }) {
   const candidate = useStore((s) => s.candidate);
-  const approve = () => {
-    const c = useStore.getState().candidate;
-    if (!c) return;
-    useStore.getState().commit(c.scene);
-    useStore.getState().setCandidate(null);
-    resolveProposal(m.id, "approved");
-  };
-  const discard = () => {
-    useStore.getState().setCandidate(null);
-    resolveProposal(m.id, "discarded");
+  const approve = () => decideProposal("approved");
+  const discard = () => decideProposal("discarded");
+  const revision = useStore((s) => s.scene?.revision);
+  const stale = m.baseRevision !== undefined && revision !== m.baseRevision;
+  const reopen = () => {
+    if (!m.candidate || stale) return;
+    useStore.getState().setCandidate(m.candidate);
+    resolveProposal(m.id, undefined);
   };
   return (
     <div className="fade-up card" style={{ margin: "10px 0", padding: 12 }}>
@@ -290,6 +288,14 @@ function ProposalView({ m }: { m: Extract<Msg, { role: "proposal" }> }) {
       <div className="small muted" style={{ marginTop: 6 }}>Same 20 visitors, same seed — measured, not estimated.</div>
       {m.needsApproval.length > 0 && <div className="small" style={{ marginTop: 8, color: "var(--warn)" }}>Moves fixtures you edited: {m.needsApproval.join(", ")}. Approve to accept.</div>}
       {m.issues.length > 0 && <div className="small" style={{ marginTop: 8, color: "var(--bad)" }}>Unresolved: {m.issues.join("; ")}</div>}
+      {m.resolved === "discarded" && m.candidate && (
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+          <button className="btn" onClick={reopen} disabled={stale || !!candidate}>
+            Review again
+          </button>
+          {stale && <span className="small muted">The layout changed since this proposal. Ask Gemini again.</span>}
+        </div>
+      )}
       {!m.resolved && candidate && (
         <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
           <button className="btn primary" onClick={approve}>

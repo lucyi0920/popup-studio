@@ -15,7 +15,7 @@ export type Msg =
   | { id: number; role: "templates"; recommended: Room["template"]; selected?: Room["template"] }
   | { id: number; role: "assumptions"; items: Discovery["assumptions"] }
   | { id: number; role: "error"; text: string }
-  | { id: number; role: "proposal"; summary: string; tradeoffs?: string; needsApproval: string[]; issues: string[]; before: any; after: any; resolved?: "approved" | "discarded" }
+  | { id: number; role: "proposal"; candidate?: import("../store").Candidate; baseRevision?: number; summary: string; tradeoffs?: string; needsApproval: string[]; issues: string[]; before: any; after: any; resolved?: "approved" | "discarded" }
   | { id: number; role: "render"; img: string; src: string }
   | { id: number; role: "ready"; brandName: string; fixtures: number; signatures: string[]; collisions: number; reachability: number; repairs: number; rationale: string };
 
@@ -266,6 +266,16 @@ export async function pickTemplate(msgId: number, t: Room["template"]) {
 export function pushMsg(m: Omit<Msg, "id"> | any) {
   push(m);
 }
-export function resolveProposal(id: number, how: "approved" | "discarded") {
+export function resolveProposal(id: number, how: "approved" | "discarded" | undefined) {
   patchMsg(id, { resolved: how } as any);
+}
+
+/** Approve or discard the proposal currently previewed, and mark its chat card. */
+export function decideProposal(how: "approved" | "discarded") {
+  const c = useStore.getState().candidate;
+  if (!c) return;
+  if (how === "approved") useStore.getState().commit(c.scene);
+  useStore.getState().setCandidate(null);
+  const open = [...useFlow.getState().msgs].reverse().find((m) => m.role === "proposal" && !m.resolved);
+  if (open) patchMsg(open.id, { resolved: how } as any);
 }

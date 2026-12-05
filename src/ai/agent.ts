@@ -192,8 +192,9 @@ The image is the current isometric view (front/shopfront is bottom-left, back wa
             pushMsg({ role: "ai", text: args.summary || "No changes proposed." });
             return;
           }
-          useStore.getState().setCandidate({ scene: res.candidate, summary: args.summary, tradeoffs: args.tradeoffs, needsApproval: res.needsApproval, moved: res.changed });
-          pushMsg({ role: "proposal", summary: args.summary, tradeoffs: args.tradeoffs, needsApproval: res.needsApproval, issues: issues.map((i) => i.message), before: pick(baseline.metrics), after: pick(sim.metrics) });
+          const cand = { scene: res.candidate, summary: args.summary, tradeoffs: args.tradeoffs, needsApproval: res.needsApproval, moved: res.changed };
+          useStore.getState().setCandidate(cand);
+          pushMsg({ role: "proposal", candidate: cand, baseRevision: base.revision, summary: args.summary, tradeoffs: args.tradeoffs, needsApproval: res.needsApproval, issues: issues.map((i) => i.message), before: pick(baseline.metrics), after: pick(sim.metrics) });
           return;
         }
       }

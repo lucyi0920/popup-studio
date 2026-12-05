@@ -45,9 +45,12 @@ export async function runRebrand() {
     });
     const before = runSim(scene).metrics;
     const after = runSim(res.scene).metrics;
-    useStore.getState().setCandidate({ scene: { ...res.scene, revision: scene.revision }, summary: res.rationale, needsApproval: [], moved: res.scene.fixtures.map((f) => f.id) });
+    const cand = { scene: { ...res.scene, revision: scene.revision }, summary: res.rationale, needsApproval: [], moved: res.scene.fixtures.map((f) => f.id) };
+    useStore.getState().setCandidate(cand);
     pushMsg({
       role: "proposal",
+      candidate: cand,
+      baseRevision: scene.revision,
       summary: `Rebrand for ${brand.name}: ${res.rationale}`,
       tradeoffs: lockedFx.length ? `Kept your locked ${lockedFx.map((f) => f.label || f.id).join(", ")} exactly in place.` : undefined,
       needsApproval: [],

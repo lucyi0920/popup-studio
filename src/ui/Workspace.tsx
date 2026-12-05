@@ -7,6 +7,7 @@ import { useSim } from "./useSim";
 import { ActivityPanel, Inspector, MetricsPanel } from "./Panels";
 import { ROOM_TEMPLATES } from "../core/rooms";
 import { BuildProgress, Legend, WallToggles } from "./Guides";
+import { decideProposal } from "./flow";
 
 type Tab = "activity" | "metrics" | "inspect";
 
@@ -47,6 +48,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
       if (!f || !st.scene) return;
       if (e.key === "r") st.editFixture(f.id, { rotationY: (f.rotationY + 15) % 360 });
       if (e.key === "l") st.toggleLock(f.id);
+      if (e.key === "d") st.duplicateFixture(f.id);
       if (e.key === "Delete" || e.key === "Backspace") st.removeFixture(f.id);
       if (e.key === "Escape") st.select(null);
     };
@@ -97,13 +99,25 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
         <Legend />
         {overlay}
         {candidate && (
-          <div className="card fade-up" style={{ position: "absolute", left: 16, bottom: 16, padding: 6, display: "flex", gap: 4 }}>
-            <button className={`btn ${!showCandidate ? "on" : ""}`} onClick={() => useStore.setState({ showCandidate: false })}>
-              Before
+          <div style={{ position: "absolute", left: 0, right: 0, top: 14, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 4 }}>
+          <div className="card fade-up" style={{ padding: 6, display: "flex", gap: 6, alignItems: "center", pointerEvents: "auto", whiteSpace: "nowrap" }}>
+            <span className="small" style={{ fontWeight: 600, padding: "0 6px" }}>Gemini's proposal</span>
+            <div style={{ display: "flex", background: "var(--soft)", borderRadius: 999, padding: 3 }}>
+              <button className={`btn ${!showCandidate ? "on" : ""}`} style={{ border: 0 }} onClick={() => useStore.setState({ showCandidate: false })}>
+                Before
+              </button>
+              <button className={`btn ${showCandidate ? "on" : ""}`} style={{ border: 0 }} onClick={() => useStore.setState({ showCandidate: true })}>
+                After
+              </button>
+            </div>
+            <span style={{ width: 1, height: 22, background: "var(--line)" }} />
+            <button className="btn primary" onClick={() => decideProposal("approved")}>
+              Approve
             </button>
-            <button className={`btn ${showCandidate ? "on" : ""}`} onClick={() => useStore.setState({ showCandidate: true })}>
-              After
+            <button className="btn" onClick={() => decideProposal("discarded")}>
+              Discard
             </button>
+          </div>
           </div>
         )}
       </div>

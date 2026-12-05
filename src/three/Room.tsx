@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { useMemo } from "react";
 import type { Brand, Room as RoomT } from "../core/types";
-import { entranceGeometry } from "../core/rooms";
+import { entranceGeometry, mainEntrance } from "../core/rooms";
+import { Html } from "@react-three/drei";
 
 const T = 0.12; // wall thickness
 
@@ -17,6 +18,7 @@ export function Room({ room, brand }: { room: RoomT; brand: Brand }) {
   );
 
   const front = room.entrances.find((e) => e.side === "front");
+  const main = mainEntrance(room);
   const frontSegs: [number, number][] = [];
   if (room.walls.front !== "open") {
     if (front) {
@@ -63,17 +65,20 @@ export function Room({ room, brand }: { room: RoomT; brand: Brand }) {
           )}
         </group>
       ))}
-      {/* entrance mats */}
-      {room.entrances.map((e, i) => {
-        const g = entranceGeometry(room, e);
-        const horizontal = e.side === "front" || e.side === "back";
-        return (
-          <mesh key={i} position={[g.center[0] + g.inward[0] * 0.25, 0.002, g.center[1] + g.inward[1] * 0.25]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={horizontal ? [Math.min(e.width, W) * 0.9, 0.5] : [0.5, Math.min(e.width, D) * 0.9]} />
-            <meshBasicMaterial color="#000000" transparent opacity={0.06} />
-          </mesh>
-        );
-      })}
+      {main && <EntranceMarker room={room} />}
     </group>
+  );
+}
+
+function EntranceMarker({ room }: { room: RoomT }) {
+  const e = mainEntrance(room);
+  if (!e) return null;
+  const g = entranceGeometry(room, e);
+  return (
+    <Html position={[g.center[0] - g.inward[0] * 0.35, 0.05, g.center[1] - g.inward[1] * 0.35]} center zIndexRange={[1, 0]} style={{ pointerEvents: "none" }}>
+      <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, color: "#3b3a37", background: "rgba(255,255,255,0.92)", border: "1px solid #e7e5e0", borderRadius: 999, padding: "2px 8px", fontFamily: "Inter, system-ui" }}>
+        Entrance
+      </div>
+    </Html>
   );
 }

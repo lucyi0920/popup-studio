@@ -1,7 +1,7 @@
 import type { Scene, Vec2 } from "./types";
 import { anchors, astar, buildGrid, polyLength, smooth, spawnPoints, type Anchor, type Grid } from "./nav";
 import { rng } from "./rng";
-import { DEFAULT_VISITORS } from "./rooms";
+import { DEFAULT_VISITORS, mainEntrance } from "./rooms";
 
 export interface SimConfig {
   visitors: number;
@@ -64,7 +64,8 @@ export function simulate(scene: Scene, cfg: SimConfig = DEFAULT_SIM): SimResult 
   const g = buildGrid(scene);
   const anc = anchors(scene, g);
   const ancById = new Map(anc.map((a) => [a.fixtureId, a]));
-  const spawns = spawnPoints(scene, g).filter((s) => s.cell);
+  const main = mainEntrance(scene.room);
+  const spawns = spawnPoints(scene, g).filter((s) => s.cell && s.side === main?.side);
   const R = rng(cfg.seed);
   const unreachable: string[] = [];
   const legCache = new Map<string, Vec2[] | null>();

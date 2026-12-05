@@ -48,6 +48,8 @@ interface State {
   toggleLock: (id: string) => void;
   /** Refused for locked fixtures and the hero. */
   removeFixture: (id: string) => boolean;
+  /** Copy a fixture (and its products) to the nearest free spot; returns the new id or null. */
+  duplicateFixture: (id: string) => string | null;
   log: (e: ActivityEvent) => void;
   clearActivity: () => void;
   setBusy: (b: string | null) => void;
@@ -103,6 +105,27 @@ export const useStore = create<State>((set, get) => ({
     const s = get().scene;
     if (!s || !s.fixtures.some((x) => x.id === id)) return;
     get().commit({ ...s, fixtures: s.fixtures.map((x) => (x.id === id ? { ...x, locked: !x.locked } : x)) });
+  },
+  duplicateFixture: (id) => {
+    const s = get().scene;
+    const f = s?.fixtures.find((x) => x.id === id);
+    if (!s || !f) return null;
+    let n = 2;
+    while (s.fixtures.some((x) => x.id === `${id}-${n}`)) n++;
+    const nid = `${id}-${n}`;
+    const products = s.products.filter((p) => p.parentId === id).map((p, i) => ({ ...p, id: `${p.id}-c${n}-${i}`, parentId: nid }));
+    for (let d = 0.3; d <= 3; d += 0.1) {
+      for (const [dx, dz] of [[d, 0], [-d, 0], [0, -d], [0, d]]) {
+        const copy = { ...f, id: nid, zone: f.zone === "hero" ? ("product-wall" as const) : f.zone, position: [+(f.position[0] + dx).toFixed(2), +(f.position[1] + dz).toFixed(2)] as [number, number], locked: false, userModified: true, source: "user" as const, label: f.label ? `${f.label} (copy)` : undefined };
+        const next = { ...s, fixtures: [...s.fixtures, copy], products: [...s.products, ...products] };
+        if (poseIsLegal(next, nid)) {
+          get().commit(next);
+          set({ selectedId: nid });
+          return nid;
+        }
+      }
+    }
+    return null;
   },
   removeFixture: (id) => {
     const s = get().scene;

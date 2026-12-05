@@ -18,7 +18,7 @@ if (scenario === "agent") {
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: "Fix the congestion" }).click();
   el("clicked fix");
-  await page.waitForSelector("text=Approve", { timeout: 240000 }).catch(() => el("no proposal"));
+  await page.getByRole("button", { name: "Approve", exact: true }).waitFor({ timeout: 240000 }).catch(() => el("no proposal"));
   el("proposal ready");
   await page.waitForTimeout(1500);
   await shot("agent-proposal");
@@ -65,7 +65,7 @@ if (scenario === "rebrand") {
   });
   await page.getByRole("button", { name: /Rebrand for/ }).click();
   el("clicked rebrand");
-  await page.waitForSelector("text=Approve", { timeout: 300000 }).catch(() => el("no proposal"));
+  await page.getByRole("button", { name: "Approve", exact: true }).waitFor({ timeout: 300000 }).catch(() => el("no proposal"));
   el("proposal");
   await page.waitForTimeout(2000);
   await shot("rebrand-after");
@@ -87,7 +87,7 @@ if (scenario === "bottleneck") {
   await page.waitForTimeout(800);
   await shot("bottleneck-before");
   await page.getByRole("button", { name: "Fix the congestion" }).click();
-  await page.waitForSelector("text=Approve", { timeout: 300000 }).catch(() => el("no proposal"));
+  await page.getByRole("button", { name: "Approve", exact: true }).waitFor({ timeout: 300000 }).catch(() => el("no proposal"));
   el("proposal");
   await page.getByRole("button", { name: "Metrics" }).click();
   await page.waitForTimeout(1500);
@@ -111,6 +111,11 @@ if (scenario === "keys") {
   const get = () => page.evaluate((z) => { const f = window.__store.getState().scene.fixtures.find((x) => x.zone === z); return f && { rot: f.rotationY, locked: f.locked, mod: f.userModified, n: window.__store.getState().scene.fixtures.length }; }, ZONE);
   await page.evaluate((z) => window.__store.getState().select(window.__store.getState().scene.fixtures.find((x) => x.zone === z).id), ZONE);
   const a = await get();
+  await page.keyboard.press("d");
+  const dup = await page.evaluate(() => ({ n: window.__store.getState().scene.fixtures.length, selected: window.__store.getState().selectedId }));
+  console.log("after D:", JSON.stringify(dup));
+  await page.keyboard.press("Meta+z");
+  await page.evaluate((z) => window.__store.getState().select(window.__store.getState().scene.fixtures.find((x) => x.zone === z).id), ZONE);
   await page.keyboard.press("r");
   const b = await get();
   await page.keyboard.press("l");
@@ -123,5 +128,29 @@ if (scenario === "keys") {
   await page.keyboard.press("Meta+z");
   const f = await get();
   console.log(JSON.stringify({ start: a, afterR: b, afterLock: c, deleteWhileLocked: d, deleteUnlocked: e ?? "removed", undo: f }));
+}
+if (scenario === "compare") {
+  await page.goto(`${BASE}/?demo`);
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => {
+    const st = window.__store.getState();
+    st.commit({ ...st.scene, fixtures: st.scene.fixtures.map((f) => (f.zone === "scent-bar" ? { ...f, position: [3.2, 4.3], rotationY: 0, userModified: true } : f)) });
+  });
+  await page.getByRole("button", { name: "Fix the congestion" }).first().click();
+  await page.getByRole("button", { name: "Approve", exact: true }).first().waitFor({ timeout: 300000 });
+  el("proposal");
+  await page.waitForTimeout(1500);
+  await shot("compare-after");
+  await page.locator(".canvas").getByRole("button", { name: "Discard" }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "Review again" }).click();
+  await page.waitForTimeout(1200);
+  await shot("compare-reopened");
+  const open = await page.evaluate(() => !!window.__store.getState().candidate);
+  console.log("reopened candidate:", open);
+  await page.locator(".canvas").getByRole("button", { name: "Discard" }).click();
+  await page.evaluate(() => window.__store.getState().select(window.__store.getState().scene.fixtures.find((x) => x.zone === "hero").id));
+  await page.waitForTimeout(800);
+  await shot("toolbar");
 }
 await browser.close();

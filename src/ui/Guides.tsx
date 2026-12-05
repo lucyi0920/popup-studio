@@ -17,7 +17,8 @@ export function BuildProgress() {
   if (stage === "idle" || hide) return null;
   const active = steps.find((s) => s.status === "active");
   return (
-    <div className="card fade-up" style={{ position: "absolute", top: 14, left: "50%", transform: "translateX(-50%)", padding: "10px 14px", zIndex: 3, maxWidth: "calc(100% - 32px)" }}>
+    <div style={{ position: "absolute", top: 14, left: 0, right: 0, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 3 }}>
+    <div className="card fade-up" style={{ padding: "10px 14px", maxWidth: "calc(100% - 32px)", pointerEvents: "auto" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
         {steps.map((s, i) => (
           <div key={s.key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -58,6 +59,7 @@ export function BuildProgress() {
         </div>
       )}
     </div>
+    </div>
   );
 }
 
@@ -86,7 +88,7 @@ export function Legend() {
         </>
       )}
       {heatmapOn && <Item sw={<span style={{ width: 22, height: 8, borderRadius: 4, background: "linear-gradient(90deg, #FFC457, #E5484D)" }} />} label="Where visitors spent time" />}
-      {candidate && <Item sw={<span style={{ width: 12, height: 12, borderRadius: 3, background: "rgba(0,0,0,0.12)", border: "1px dashed #999" }} />} label="Ghost = position before the change" />}
+      {candidate && <Item sw={<span style={{ width: 14, height: 10, borderRadius: 2, border: "1.5px dashed #2F6BFF" }} />} label="Dashed outline = before · blue tag = what changed" />}
     </div>
   );
 }

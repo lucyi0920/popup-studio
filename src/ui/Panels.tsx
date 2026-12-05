@@ -88,7 +88,7 @@ export function MetricsPanel({ metrics, compare, scene, compareScene }: { metric
 export function Inspector({ scene }: { scene: Scene }) {
   const selectedId = useStore((s) => s.selectedId);
   const f = scene.fixtures.find((x) => x.id === selectedId);
-  if (!f) return <div className="muted small" style={{ padding: 16 }}>Select a fixture to inspect it. Drag to move · R rotate · L lock · Delete remove.</div>;
+  if (!f) return <div className="muted small" style={{ padding: 16 }}>Select a fixture to inspect it. Drag to move · R rotate · D duplicate · L lock · Delete remove.</div>;
   const def = defLookup(scene, PRESETS).get(f.defId);
   const fp = def ? footprintSummary(def) : null;
   return (
@@ -113,6 +113,9 @@ export function Inspector({ scene }: { scene: Scene }) {
       <div style={{ display: "flex", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
         <button className="btn" onClick={() => useStore.getState().editFixture(f.id, { rotationY: (f.rotationY + 15) % 360 })} disabled={f.locked}>
           Rotate 15°
+        </button>
+        <button className="btn" onClick={() => useStore.getState().duplicateFixture(f.id)} title="Duplicate (D)">
+          Duplicate
         </button>
         <button className={`btn ${f.locked ? "on" : ""}`} onClick={() => useStore.getState().toggleLock(f.id)}>
           {f.locked ? "Locked" : "Lock"}
@@ -226,7 +229,7 @@ function VisitorAssumptions({ scene }: { scene: Scene }) {
         <span style={{ textAlign: "right" }}>×{vp.dwellScale.toFixed(1)}</span>
       </label>
       <div className="small muted" style={{ marginTop: 10, lineHeight: 1.45 }}>
-        Assumptions, not observed footfall. One arrival every 1.5 s, seed 42, A* on a 0.1 m grid with 0.25 m body radius and crowd slowdown. Visitors may overlap; no queue model. Before/after comparisons always reuse the same assumptions.
+        Assumptions, not observed footfall. Everyone enters and leaves through the main entrance, one arrival every 1.5 s, seed 42, A* on a 0.1 m grid with 0.25 m body radius and crowd slowdown. Visitors may overlap; no queue model. Before/after comparisons always reuse the same assumptions.
       </div>
     </div>
   );
