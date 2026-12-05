@@ -61,7 +61,17 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
   return (
     <div className="ws">
       <div className="topbar">
-        <span className="serif" style={{ fontSize: 20, marginRight: 6 }}>Pop-up Studio</span>
+        <button
+          className="serif"
+          onClick={() => {
+            if (location.search) history.replaceState(null, "", "/");
+            useStore.setState({ phase: "landing", simOn: false, candidate: null, renderView: null });
+          }}
+          title="Back to the start page (your current design is kept)"
+          style={{ fontSize: 20, marginRight: 6, border: 0, background: "transparent", padding: 0, color: "var(--ink)" }}
+        >
+          Pop-up Studio
+        </button>
         <span className="chip" style={{ borderColor: scene.brand.palette.accent }}>
           <span style={{ width: 8, height: 8, borderRadius: 4, background: scene.brand.palette.accent }} />
           {scene.brand.name}

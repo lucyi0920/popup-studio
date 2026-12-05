@@ -28,7 +28,7 @@ if (scenario === "agent") {
 }
 if (scenario === "flow") {
   await page.goto(`${BASE}/`);
-  await page.getByRole("button", { name: /AURA/ }).click();
+  await page.getByRole("button", { name: /niche fragrance/ }).click();
   await page.waitForTimeout(1500);
   await page.getByRole("button", { name: /Start designing/ }).click();
   el("started");

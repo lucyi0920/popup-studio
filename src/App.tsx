@@ -20,6 +20,16 @@ export default function App() {
       useFlow.setState({ msgs: [{ id: 0, role: "ai", text: `Example layout generated earlier by Gemini 4 for the fictional brand AURA. ${(fixtureScene as any).rationale ?? ""}\n\nPress ▶ Simulate visitors, drag a fixture, or ask me to improve the layout.` }] });
     }
   }, []);
-  if (phase === "landing" || !hasScene) return <Landing />;
-  return <Workspace left={<ChatPanel />} overlay={<RenderOverlay />} />;
+  // The workspace stays mounted behind the start page: unmounting the WebGL canvas with its HTML labels
+  // makes drei's <Html> portals throw on removal, and keeping it also preserves the camera view.
+  return (
+    <>
+      {hasScene && (
+        <div style={{ display: phase === "landing" ? "none" : "contents" }}>
+          <Workspace left={<ChatPanel />} overlay={<RenderOverlay />} />
+        </div>
+      )}
+      {(phase === "landing" || !hasScene) && <Landing />}
+    </>
+  );
 }

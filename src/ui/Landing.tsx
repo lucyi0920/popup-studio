@@ -2,8 +2,10 @@ import { useRef, useState } from "react";
 import { SAMPLE_BRIEFS, type SampleBrief } from "../core/samples";
 import { toInline, type InlineImage } from "../ai/api";
 import { startFlow } from "./flow";
+import { useStore } from "../store";
 
 export function Landing() {
+  const current = useStore((s) => s.scene);
   const [brief, setBrief] = useState("");
   const [mood, setMood] = useState<InlineImage[]>([]);
   const [product, setProduct] = useState<InlineImage | null>(null);
@@ -24,6 +26,11 @@ export function Landing() {
   return (
     <div style={{ minHeight: "100%", display: "grid", placeItems: "center", padding: 24, background: "radial-gradient(1200px 600px at 50% -10%, #fff 0%, var(--bg) 60%)" }}>
       <div style={{ width: "min(760px, 100%)" }} className="fade-up">
+        {current && current.fixtures.length > 0 && (
+          <button className="btn" style={{ marginBottom: 18 }} onClick={() => useStore.setState({ phase: "workspace" })}>
+            ← Continue your {current.brand.name} design
+          </button>
+        )}
         <div className="small muted" style={{ letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10 }}>
           Pop-up Studio · powered by Gemini 4
         </div>
