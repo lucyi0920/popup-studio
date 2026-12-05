@@ -36,7 +36,8 @@ export async function runDiscovery(brief: string, moodboard: InlineImage[], prod
   const parts: any[] = [{ text: `BRIEF: ${brief}\n\nMoodboard images follow${product ? ", then the hero product photo" : ""}.` }, ...moodboard.slice(0, 4).map(imagePart)];
   if (product) parts.push(imagePart(product));
   const r = await callGemini({ role: "chat", contents: [{ role: "user", parts }], systemInstruction: DISCOVERY_SYSTEM, json: true, thinkingLevel: "LOW" });
-  emit({ kind: "model", title: "Understand brief + moodboard", model: r.model, ms: r.ms, cost: r.estCostUSD, detail: `${moodboard.length} image(s) analysed` });
+  const imgs = moodboard.length + (product ? 1 : 0);
+  emit({ kind: "model", title: imgs ? "Understand brief + images" : "Understand brief", model: r.model, ms: r.ms, cost: r.estCostUSD, detail: imgs ? `${imgs} image(s) analysed` : "text only" });
   const d = parseJson<Discovery>(r.text);
   if (!["boutique", "shophouse", "atrium", "booth"].includes(d.recommendedTemplate)) d.recommendedTemplate = "booth";
   const vp: any = (d as any).visitorProfile ?? {};

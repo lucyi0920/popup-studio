@@ -197,8 +197,9 @@ function Answered({ label, value, img }: { label: string; value: string; img?: s
 function ReadyCard({ m }: { m: Extract<Msg, { role: "ready" }> }) {
   const simOn = useStore((s) => s.simOn);
   const busy = useStore((s) => s.busy);
+  const visitors = useStore((s) => s.scene?.visitors?.visitors ?? 20);
   const steps: { n: number; label: string; hint: string; action?: () => void; done?: boolean }[] = [
-    { n: 1, label: "Simulate visitors", hint: "Watch 20 visitors walk the real layout", action: () => useStore.setState({ simOn: true, routesOn: true }), done: simOn },
+    { n: 1, label: "Simulate visitors", hint: `Watch ${visitors} visitors walk the real layout`, action: () => useStore.setState({ simOn: true, routesOn: true }), done: simOn },
     { n: 2, label: "Drag a fixture", hint: "Move a table into the aisle and watch the metrics react" },
     { n: 3, label: "Fix the congestion", hint: "Gemini tests changes in simulation, then proposes", action: () => handleCommand("Fix the congestion") },
     { n: 4, label: "Render for client", hint: "Nano Banana turns the 3D view into a concept image", action: () => handleCommand("Render for client") },
@@ -285,7 +286,7 @@ function ProposalView({ m }: { m: Extract<Msg, { role: "proposal" }> }) {
           })}
         </tbody>
       </table>
-      <div className="small muted" style={{ marginTop: 6 }}>Same 20 visitors, same seed — measured, not estimated.</div>
+      <div className="small muted" style={{ marginTop: 6 }}>Same visitors, same seed, before and after: measured, not estimated.</div>
       {m.needsApproval.length > 0 && <div className="small" style={{ marginTop: 8, color: "var(--warn)" }}>Moves fixtures you edited: {m.needsApproval.join(", ")}. Approve to accept.</div>}
       {m.issues.length > 0 && <div className="small" style={{ marginTop: 8, color: "var(--bad)" }}>Unresolved: {m.issues.join("; ")}</div>}
       {m.resolved === "discarded" && m.candidate && (
