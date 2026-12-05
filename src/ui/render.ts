@@ -6,8 +6,8 @@ import { MATERIALS } from "../core/materials";
 import { pushMsg } from "./flow";
 
 const VIEWS: { key: ViewKey; label: string; camera: string }[] = [
-  { key: "iso", label: "3/4 view", camera: "the same elevated 3/4 isometric camera angle with cutaway walls" },
   { key: "front", label: "Shopfront", camera: "an eye-level photograph taken from the mall concourse, looking straight into the pop-up through its open front, perspective camera at 1.6 m height" },
+  { key: "iso", label: "3/4 view", camera: "the same elevated 3/4 isometric camera angle with cutaway walls" },
   { key: "top", label: "Plan view", camera: "a straight-down overhead architectural view, like a beautifully lit floor plan photograph" },
 ];
 

@@ -4,6 +4,7 @@ import { ROOM_TEMPLATES } from "../core/rooms";
 import type { Room } from "../core/types";
 import { useStore } from "../store";
 import { handleCommand } from "./commands";
+import { RenderPromo } from "./RenderPromo";
 
 const EXAMPLES = [
   "Make the hero visible from the entrance",
@@ -126,6 +127,7 @@ function MsgView({ m }: { m: Msg }) {
     return <Answered label="Space" value={`${tpl.label} · ${tpl.width}×${tpl.depth} m`} />;
   }
   if (m.role === "ready") return <ReadyCard m={m} />;
+  if (m.role === "promo") return <RenderPromo exampleId={m.exampleId} revision={m.revision} />;
   if (m.role === "styles")
     return (
       <div className="fade-up" style={{ display: "grid", gap: 8, margin: "8px 0" }}>

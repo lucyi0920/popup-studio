@@ -17,6 +17,7 @@ export type Msg =
   | { id: number; role: "error"; text: string }
   | { id: number; role: "proposal"; candidate?: import("../store").Candidate; baseRevision?: number; summary: string; tradeoffs?: string; needsApproval: string[]; issues: string[]; before: any; after: any; resolved?: "approved" | "discarded" }
   | { id: number; role: "render"; items: { label: string; img: string; src: string }[] }
+  | { id: number; role: "promo"; exampleId?: string; revision?: number }
   | { id: number; role: "ready"; brandName: string; fixtures: number; signatures: string[]; collisions: number; reachability: number; repairs: number; rationale: string };
 
 interface FlowState {
@@ -262,6 +263,7 @@ export async function pickTemplate(msgId: number, t: Room["template"]) {
       repairs: res.attempts - 1,
       rationale: res.rationale,
     });
+    push({ role: "promo" });
     useFlow.setState({ stage: "ready" });
     const { newDesignId, saveCurrent } = await import("./history");
     newDesignId();

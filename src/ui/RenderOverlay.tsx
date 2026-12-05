@@ -24,11 +24,11 @@ export function RenderOverlay() {
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "1fr 2.2fr", gap: 16, alignItems: "center" }}>
         <figure style={{ margin: 0 }}>
           <img src={cur.src} alt="3D layout" style={{ width: "100%", borderRadius: 12, border: "1px solid var(--line)", background: "#fff" }} />
-          <figcaption className="small muted" style={{ marginTop: 6 }}>Verified 3D layout · {cur.label}</figcaption>
+          <figcaption className="small muted" style={{ marginTop: 6 }}>3D layout used for simulation · {cur.label}</figcaption>
         </figure>
         <figure style={{ margin: 0, minHeight: 0 }}>
           <img src={cur.img} alt={cur.label} style={{ width: "100%", maxHeight: "calc(100vh - 200px)", objectFit: "contain", borderRadius: 12, boxShadow: "var(--shadow)" }} />
-          <figcaption className="small muted" style={{ marginTop: 6 }}>Client concept visualisation</figcaption>
+          <figcaption className="small muted" style={{ marginTop: 6 }}>AI-generated concept preview{cur.sample ? " · sample render" : ""}</figcaption>
         </figure>
       </div>
     </div>

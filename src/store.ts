@@ -38,7 +38,7 @@ interface State {
   simEpoch: number;
   activity: ActivityItem[];
   busy: string | null;
-  renderView: { items: { label: string; img: string; src: string }[]; index: number } | null;
+  renderView: { items: { label: string; img: string; src: string; sample?: boolean }[]; index: number } | null;
   setPhase: (p: Phase) => void;
   loadScene: (s: Scene) => void;
   commit: (s: Scene) => void;

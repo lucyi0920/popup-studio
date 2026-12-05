@@ -27,6 +27,7 @@ export async function openExample(id: string) {
         role: "ai",
         text: `Example generated with Pop-up Studio for ${scene.brand.name}${scene.concept ? `: ${scene.concept.name}` : ""}.\n\nVisitors, routes, journey and heatmap are on; switch any of them off in the top bar. Drag a fixture, or ask me to change something.`,
       },
+      { id: 1, role: "promo", exampleId: id, revision: scene.revision },
     ],
   });
   newDesignId();
