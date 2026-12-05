@@ -46,25 +46,34 @@ export function Landing() {
             style={{ width: "100%", border: 0, outline: "none", resize: "none", fontSize: 17, lineHeight: 1.5, font: "inherit", background: "transparent" }}
           />
           {(mood.length > 0 || product) && (
-            <div style={{ display: "flex", gap: 8, margin: "6px 0 10px", flexWrap: "wrap" }}>
-              {mood.map((m, i) => (
-                <img key={i} src={m.url} alt="" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10 }} />
-              ))}
+            <div style={{ display: "flex", gap: 20, margin: "6px 0 12px", flexWrap: "wrap", alignItems: "flex-start" }}>
+              {mood.length > 0 && (
+                <div>
+                  <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>
+                    Moodboard <span className="muted" style={{ fontWeight: 400 }}>· the look &amp; feel: colours, materials, light</span>
+                  </div>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {mood.map((m, i) => (
+                      <img key={i} src={m.url} alt={`Moodboard image ${i + 1}`} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10 }} />
+                    ))}
+                  </div>
+                </div>
+              )}
               {product && (
-                <div style={{ position: "relative" }}>
-                  <img src={product.url} alt="" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10, outline: "2px solid var(--ink)" }} />
-                  <span className="chip" style={{ position: "absolute", bottom: -8, left: 4, fontSize: 10, padding: "1px 6px" }}>
-                    product
-                  </span>
+                <div>
+                  <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>
+                    Product <span className="muted" style={{ fontWeight: 400 }}>· becomes the 3D bottle</span>
+                  </div>
+                  <img src={product.url} alt="Hero product" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10, outline: "2px solid var(--ink)" }} />
                 </div>
               )}
             </div>
           )}
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <button className="btn" onClick={() => moodInput.current?.click()}>
+            <button className="btn" onClick={() => moodInput.current?.click()} title="Up to 4 reference images that capture your brand's look & feel: colours, materials, lighting, atmosphere. Gemini turns them into a palette and material system.">
               + Moodboard
             </button>
-            <button className="btn" onClick={() => prodInput.current?.click()}>
+            <button className="btn" onClick={() => prodInput.current?.click()} title="One photo of your hero product. Gemini reads its shape and turns it into the 3D bottle on your displays.">
               + Product photo
             </button>
             <input ref={moodInput} type="file" accept="image/*" multiple hidden onChange={async (e) => setMood(await Promise.all([...(e.target.files ?? [])].slice(0, 4).map((f) => toInline(f, 640))))} />
@@ -75,6 +84,11 @@ export function Landing() {
             </button>
           </div>
         </div>
+        {mood.length === 0 && !product && (
+          <div className="small muted" style={{ marginTop: 10, lineHeight: 1.5 }}>
+            Optional: a <b style={{ fontWeight: 600 }}>moodboard</b> (up to 4 images of the look &amp; feel you want) and a <b style={{ fontWeight: 600 }}>product photo</b> (your hero item, rebuilt in 3D).
+          </div>
+        )}
         <div style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", flexWrap: "wrap" }}>
           <span className="small muted">Try a sample brand:</span>
           {Object.values(SAMPLE_BRIEFS).map((s) => (
