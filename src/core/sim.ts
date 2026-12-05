@@ -1,0 +1,248 @@
+import type { Scene, Vec2 } from "./types";
+import { anchors, astar, buildGrid, polyLength, smooth, spawnPoints, type Anchor, type Grid } from "./nav";
+import { rng } from "./rng";
+
+export interface SimConfig {
+  visitors: number;
+  arrivalEvery: number; // s
+  seed: number;
+  dt: number;
+  maxTime: number;
+  frameEvery: number;
+  explorerShare: number;
+}
+export const DEFAULT_SIM: SimConfig = { visitors: 20, arrivalEvery: 1.5, seed: 42, dt: 0.1, maxTime: 300, frameEvery: 0.2, explorerShare: 0.6 };
+
+export type Archetype = "explorer" | "buyer";
+
+export interface VisitorTrace {
+  id: number;
+  archetype: Archetype;
+  enter: number;
+  exit: number | null;
+  routeLength: number;
+  goals: string[];
+  stuck: boolean;
+}
+
+export interface Leg {
+  key: string;
+  pts: Vec2[];
+  uses: number;
+}
+
+export interface SimResult {
+  grid: Grid;
+  anchors: Anchor[];
+  frames: { t: number; pos: Float32Array }[]; // pos: [x, z, archetype(0/1), active(0/1)] per visitor
+  visitors: VisitorTrace[];
+  legs: Leg[];
+  duration: number;
+  unreachable: string[];
+  config: SimConfig;
+}
+
+interface Agent {
+  id: number;
+  archetype: Archetype;
+  enter: number;
+  plan: { target: string; dwell: number }[];
+  path: Vec2[];
+  seg: number;
+  pos: Vec2;
+  state: "waiting" | "walking" | "dwelling" | "done";
+  dwellLeft: number;
+  routeLength: number;
+  exit: number | null;
+  speed: number;
+  stuck: boolean;
+  goals: string[];
+}
+
+export function simulate(scene: Scene, cfg: SimConfig = DEFAULT_SIM): SimResult {
+  const g = buildGrid(scene);
+  const anc = anchors(scene, g);
+  const ancById = new Map(anc.map((a) => [a.fixtureId, a]));
+  const spawns = spawnPoints(scene, g).filter((s) => s.cell);
+  const R = rng(cfg.seed);
+  const unreachable: string[] = [];
+  const legCache = new Map<string, Vec2[] | null>();
+  const legUses = new Map<string, number>();
+
+  const cellKey = (c: [number, number]) => `${c[0]},${c[1]}`;
+  const route = (from: [number, number], to: [number, number]): Vec2[] | null => {
+    const key = `${cellKey(from)}>${cellKey(to)}`;
+    if (!legCache.has(key)) {
+      const p = astar(g, from, to);
+      legCache.set(key, p ? smooth(g, p) : null);
+    }
+    const r = legCache.get(key)!;
+    if (r) legUses.set(key, (legUses.get(key) ?? 0) + 1);
+    return r;
+  };
+
+  const reachableFromSpawn = (a: Anchor) => !!(a.cell && spawns.length && astarCached(spawns[0].cell!, a.cell));
+  const reachCache = new Map<string, boolean>();
+  function astarCached(from: [number, number], to: [number, number]) {
+    const key = `${cellKey(from)}>${cellKey(to)}`;
+    if (!reachCache.has(key)) reachCache.set(key, !!astar(g, from, to));
+    return reachCache.get(key)!;
+  }
+  for (const a of anc) if (!reachableFromSpawn(a)) unreachable.push(a.fixtureId);
+
+  const usable = anc.filter((a) => a.cell && !unreachable.includes(a.fixtureId));
+  const displays = usable.filter((a) => ["display", "shelf", "photo", "decor"].includes(a.category) || a.zone === "product-wall" || a.zone === "photo-spot");
+  const scent = usable.find((a) => a.zone === "scent-bar");
+  const hero = usable.find((a) => a.zone === "hero");
+  const checkout = usable.find((a) => a.zone === "checkout");
+
+  const agents: Agent[] = [];
+  for (let i = 0; i < cfg.visitors; i++) {
+    const archetype: Archetype = R.next() < cfg.explorerShare ? "explorer" : "buyer";
+    const plan: { target: string; dwell: number }[] = [];
+    if (archetype === "explorer") {
+      const pool = R.shuffle(displays.filter((d) => d !== scent && d !== hero && d !== checkout)).slice(0, 3);
+      const seq = hero ? [hero, ...pool] : pool;
+      if (scent) seq.splice(Math.min(seq.length, 2), 0, scent);
+      for (const a of seq) plan.push({ target: a.fixtureId, dwell: R.range(4, 8) });
+      if (checkout && R.next() < 0.4) plan.push({ target: checkout.fixtureId, dwell: R.range(3, 5) });
+    } else {
+      if (hero) plan.push({ target: hero.fixtureId, dwell: R.range(3, 5) });
+      if (checkout) plan.push({ target: checkout.fixtureId, dwell: R.range(3, 5) });
+    }
+    const sp = spawns.length ? spawns[Math.floor(R.next() * spawns.length)] : null;
+    agents.push({
+      id: i,
+      archetype,
+      enter: i * cfg.arrivalEvery,
+      plan: [...plan, { target: "__exit", dwell: 0 }],
+      path: [],
+      seg: 0,
+      pos: sp ? sp.point : [0, 0],
+      state: "waiting",
+      dwellLeft: 0,
+      routeLength: 0,
+      exit: null,
+      speed: 1 + R.range(-0.15, 0.15),
+      stuck: !sp,
+      goals: plan.map((p) => p.target),
+    });
+  }
+
+  const spawnCell = (a: Agent) => spawns.reduce((best, s) => (Math.hypot(s.point[0] - a.pos[0], s.point[1] - a.pos[1]) < Math.hypot(best.point[0] - a.pos[0], best.point[1] - a.pos[1]) ? s : best), spawns[0]);
+
+  const nextLeg = (a: Agent): boolean => {
+    while (a.plan.length) {
+      const step = a.plan[0];
+      const fromCell = nearestCell(a.pos);
+      let toCell: [number, number] | null = null;
+      if (step.target === "__exit") toCell = spawns.length ? spawnCell(a).cell : null;
+      else toCell = ancById.get(step.target)?.cell ?? null;
+      if (!fromCell || !toCell) {
+        a.plan.shift();
+        continue;
+      }
+      const p = route(fromCell, toCell);
+      if (!p) {
+        a.plan.shift();
+        continue;
+      }
+      a.path = [a.pos, ...p.slice(1)];
+      a.seg = 0;
+      a.state = "walking";
+      return true;
+    }
+    return false;
+  };
+  const nearestCell = (p: Vec2): [number, number] | null => {
+    const i = Math.min(g.nx - 1, Math.max(0, Math.floor(p[0] / 0.1)));
+    const k = Math.min(g.nz - 1, Math.max(0, Math.floor(p[1] / 0.1)));
+    if (!g.blocked[k * g.nx + i]) return [i, k];
+    for (let r = 1; r < 8; r++)
+      for (let dk = -r; dk <= r; dk++)
+        for (let di = -r; di <= r; di++) {
+          const ii = i + di,
+            kk = k + dk;
+          if (ii >= 0 && kk >= 0 && ii < g.nx && kk < g.nz && !g.blocked[kk * g.nx + ii]) return [ii, kk];
+        }
+    return null;
+  };
+
+  const frames: SimResult["frames"] = [];
+  let t = 0;
+  let nextFrame = 0;
+  const n = agents.length;
+  while (t <= cfg.maxTime) {
+    // density factor from neighbours within 0.6 m
+    const active = agents.filter((a) => a.state === "walking" || a.state === "dwelling");
+    for (const a of agents) {
+      if (a.state === "waiting" && t >= a.enter && !a.stuck) {
+        if (!nextLeg(a)) a.state = "done";
+      }
+      if (a.state === "walking") {
+        let near = 0;
+        for (const b of active) if (b !== a && Math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1]) < 0.6) near++;
+        let budget = a.speed * Math.max(0.4, 1 - 0.15 * near) * cfg.dt;
+        while (budget > 0 && a.seg < a.path.length - 1) {
+          const tgt = a.path[a.seg + 1];
+          const dx = tgt[0] - a.pos[0];
+          const dz = tgt[1] - a.pos[1];
+          const d = Math.hypot(dx, dz);
+          if (d <= budget) {
+            a.pos = [tgt[0], tgt[1]];
+            a.routeLength += d;
+            budget -= d;
+            a.seg++;
+          } else {
+            a.pos = [a.pos[0] + (dx / d) * budget, a.pos[1] + (dz / d) * budget];
+            a.routeLength += budget;
+            budget = 0;
+          }
+        }
+        if (a.seg >= a.path.length - 1) {
+          const step = a.plan.shift()!;
+          if (step.target === "__exit") {
+            a.state = "done";
+            a.exit = t;
+          } else {
+            a.state = "dwelling";
+            a.dwellLeft = step.dwell;
+          }
+        }
+      } else if (a.state === "dwelling") {
+        a.dwellLeft -= cfg.dt;
+        if (a.dwellLeft <= 0 && !nextLeg(a)) {
+          a.state = "done";
+          a.exit = t;
+        }
+      }
+    }
+    if (t >= nextFrame - 1e-9) {
+      const pos = new Float32Array(n * 4);
+      agents.forEach((a, i) => {
+        pos[i * 4] = a.pos[0];
+        pos[i * 4 + 1] = a.pos[1];
+        pos[i * 4 + 2] = a.archetype === "explorer" ? 0 : 1;
+        pos[i * 4 + 3] = a.state === "walking" || a.state === "dwelling" ? 1 : 0;
+      });
+      frames.push({ t: +t.toFixed(2), pos });
+      nextFrame += cfg.frameEvery;
+    }
+    if (agents.every((a) => a.state === "done" || a.stuck)) break;
+    t += cfg.dt;
+  }
+
+  const legs: Leg[] = [...legCache.entries()].filter(([, v]) => v).map(([key, pts]) => ({ key, pts: pts!, uses: legUses.get(key) ?? 0 }));
+  return {
+    grid: g,
+    anchors: anc,
+    frames,
+    visitors: agents.map((a) => ({ id: a.id, archetype: a.archetype, enter: a.enter, exit: a.exit, routeLength: a.routeLength, goals: a.goals, stuck: a.stuck })),
+    legs,
+    duration: t,
+    unreachable,
+    config: cfg,
+  };
+}
+
+export { polyLength };

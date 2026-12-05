@@ -1,0 +1,119 @@
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import type { Scene } from "../core/types";
+import { defLookup, defMetrics } from "../core/dsl";
+import { PRESETS } from "../core/presets";
+import { useStore } from "../store";
+import { FixtureMesh } from "./FixtureMesh";
+import { Room } from "./Room";
+import { geometricIssues } from "../core/validate";
+
+const SNAP = 0.05;
+const snap = (v: number) => Math.round(v / SNAP) * SNAP;
+
+export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { scene: Scene; ghost?: Scene | null; interactive?: boolean; stage?: number }) {
+  const defs = useMemo(() => defLookup(scene, PRESETS), [scene]);
+  const ghostDefs = useMemo(() => (ghost ? defLookup(ghost, PRESETS) : null), [ghost]);
+  const profiles = useMemo(() => new Map(scene.profiles.map((p) => [p.id, p])), [scene.profiles]);
+  const selectedId = useStore((s) => s.selectedId);
+  const select = useStore((s) => s.select);
+  const setLive = useStore((s) => s.setLive);
+  const commit = useStore((s) => s.commit);
+  const { controls } = useThree() as any;
+  const drag = useRef<{ id: string; dx: number; dz: number; start: Scene } | null>(null);
+  const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
+  const hit = useMemo(() => new THREE.Vector3(), []);
+
+  const overlapIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const i of geometricIssues(scene)) if (i.code === "OVERLAP" || i.code === "OUT_OF_BOUNDS" || i.code === "ENTRANCE_BLOCKED") i.ids.forEach((x) => ids.add(x));
+    return ids;
+  }, [scene]);
+
+  const onDown = (id: string) => (e: ThreeEvent<PointerEvent>) => {
+    if (!interactive) return;
+    e.stopPropagation();
+    select(id);
+    const f = scene.fixtures.find((x) => x.id === id);
+    if (!f || f.locked) return;
+    e.ray.intersectPlane(plane, hit);
+    drag.current = { id, dx: f.position[0] - hit.x, dz: f.position[1] - hit.z, start: scene };
+    if (controls) controls.enabled = false;
+    (e.target as any)?.setPointerCapture?.(e.pointerId);
+  };
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
+    const d = drag.current;
+    if (!d) return;
+    e.stopPropagation();
+    if (!e.ray.intersectPlane(plane, hit)) return;
+    const cur = useStore.getState().scene!;
+    const x = snap(hit.x + d.dx);
+    const z = snap(hit.z + d.dz);
+    setLive({ ...cur, fixtures: cur.fixtures.map((f) => (f.id === d.id ? { ...f, position: [x, z] } : f)) });
+  };
+  const onUp = (e: ThreeEvent<PointerEvent>) => {
+    const d = drag.current;
+    if (!d) return;
+    e.stopPropagation();
+    drag.current = null;
+    if (controls) controls.enabled = true;
+    const cur = useStore.getState().scene!;
+    const moved = cur.fixtures.find((f) => f.id === d.id);
+    const before = d.start.fixtures.find((f) => f.id === d.id);
+    if (moved && before && (moved.position[0] !== before.position[0] || moved.position[1] !== before.position[1])) {
+      useStore.setState({ scene: d.start });
+      commit({ ...cur, fixtures: cur.fixtures.map((f) => (f.id === d.id ? { ...f, userModified: true, source: f.source } : f)) });
+    }
+  };
+
+  return (
+    <group onPointerMove={onMove} onPointerUp={onUp}>
+      <Room room={scene.room} brand={scene.brand} />
+      {stage >= 2 &&
+        scene.fixtures.map((f, i) => {
+          const def = defs.get(f.defId);
+          if (!def) return null;
+          return (
+            <group key={f.id} onPointerDown={onDown(f.id)}>
+              <FixtureMesh
+                fixture={f}
+                def={def}
+                products={stage >= 3 ? scene.products.filter((p) => p.parentId === f.id) : []}
+                profiles={profiles}
+                selected={selectedId === f.id}
+                rise={1}
+                key={`${f.id}-${i}`}
+              />
+              {overlapIds.has(f.id) && <Footprint scene={scene} id={f.id} color="#E5484D" />}
+            </group>
+          );
+        })}
+      {ghost &&
+        ghostDefs &&
+        ghost.fixtures.map((f) => {
+          const def = ghostDefs.get(f.defId);
+          const orig = scene.fixtures.find((x) => x.id === f.id);
+          if (!def || (orig && orig.position[0] === f.position[0] && orig.position[1] === f.position[1] && orig.rotationY === f.rotationY && orig.defId === f.defId)) return null;
+          return <FixtureMesh key={`g-${f.id}`} fixture={f} def={def} products={[]} profiles={profiles} ghost />;
+        })}
+      {/* invisible floor catcher so drags continue when the cursor leaves a fixture */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[scene.room.width / 2, 0.001, scene.room.depth / 2]} visible={false}>
+        <planeGeometry args={[60, 60]} />
+      </mesh>
+    </group>
+  );
+}
+
+function Footprint({ scene, id, color }: { scene: Scene; id: string; color: string }) {
+  const f = scene.fixtures.find((x) => x.id === id);
+  const def = f ? defLookup(scene, PRESETS).get(f.defId) : undefined;
+  if (!f || !def) return null;
+  const m = defMetrics(def);
+  return (
+    <mesh position={[f.position[0], 0.006, f.position[1]]} rotation={[-Math.PI / 2, 0, (f.rotationY * Math.PI) / 180]}>
+      <planeGeometry args={[m.w + 0.06, m.d + 0.06]} />
+      <meshBasicMaterial color={color} transparent opacity={0.35} />
+    </mesh>
+  );
+}
