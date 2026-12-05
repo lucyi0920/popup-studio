@@ -121,6 +121,7 @@ export const Brand = z.object({
   mood: z.string(),
   rules: z.array(z.string()).max(8),
   wallGraphicUrl: z.string().optional(),
+  wallGraphicSource: z.enum(["gemini", "upload", "blend"]).optional(),
 });
 export type Brand = z.infer<typeof Brand>;
 

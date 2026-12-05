@@ -128,8 +128,22 @@ export function WallToggles() {
         title="Nano Banana designs a wall graphic for your brand and prints it on the solid walls"
         onClick={() => import("../ai/wallart").then((m) => m.generateWallArt())}
       >
-        ✦ {scene.brand.wallGraphicUrl ? "New wall art" : "Wall art"}
+        ✦ {scene.brand.wallGraphicSource === "upload" ? "Blend" : scene.brand.wallGraphicUrl ? "New wall art" : "Wall art"}
       </button>
+      <label className="btn" style={{ padding: "4px 10px", fontSize: 12, cursor: busy ? "default" : "pointer", opacity: busy ? 0.45 : 1 }} title="Use your own image on the walls">
+        Upload
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          disabled={!!busy}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) import("../ai/wallart").then((m) => m.uploadWallArt(f));
+            e.target.value = "";
+          }}
+        />
+      </label>
     </div>
   );
 }
