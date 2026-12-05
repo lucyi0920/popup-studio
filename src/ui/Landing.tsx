@@ -4,6 +4,7 @@ import { toInline, type InlineImage } from "../ai/api";
 import { startFlow } from "./flow";
 import { deleteDesign, openDesign, useHistory } from "./history";
 import { useStore } from "../store";
+import { Gallery } from "./Gallery";
 
 export function Landing() {
   const current = useStore((s) => s.scene);
@@ -12,10 +13,20 @@ export function Landing() {
   const [mood, setMood] = useState<InlineImage[]>([]);
   const [product, setProduct] = useState<InlineImage | null>(null);
   const [loading, setLoading] = useState(false);
+  const [activeSample, setActiveSample] = useState<string | null>(null);
   const moodInput = useRef<HTMLInputElement>(null);
   const prodInput = useRef<HTMLInputElement>(null);
 
   const useSample = async (s: SampleBrief) => {
+    if (activeSample === s.id) {
+      // second click on the same sample clears it
+      setActiveSample(null);
+      setBrief("");
+      setMood([]);
+      setProduct(null);
+      return;
+    }
+    setActiveSample(s.id);
     setLoading(true);
     setBrief(s.brief);
     const [m, p] = await Promise.all([Promise.all(s.moodboard.map((u) => toInline(u, 640))), toInline(s.product, 640)]);
@@ -63,7 +74,7 @@ export function Landing() {
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
                     {mood.map((m, i) => (
-                      <img key={i} src={m.url} alt={`Moodboard image ${i + 1}`} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10 }} />
+                      <Thumb key={i} src={m.url} alt={`Moodboard image ${i + 1}`} onRemove={() => setMood(mood.filter((_, j) => j !== i))} />
                     ))}
                   </div>
                 </div>
@@ -73,7 +84,7 @@ export function Landing() {
                   <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>
                     Product <span className="muted" style={{ fontWeight: 400 }}>· becomes the 3D bottle</span>
                   </div>
-                  <img src={product.url} alt="Hero product" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10, outline: "2px solid var(--ink)" }} />
+                  <Thumb src={product.url} alt="Hero product" outlined onRemove={() => setProduct(null)} />
                 </div>
               )}
             </div>
@@ -101,16 +112,13 @@ export function Landing() {
         <div style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", flexWrap: "wrap" }}>
           <span className="small muted">Try a sample brand:</span>
           {Object.values(SAMPLE_BRIEFS).map((s) => (
-            <button key={s.id} className="btn" onClick={() => useSample(s)} disabled={loading}>
+            <button key={s.id} className={`btn ${activeSample === s.id ? "on" : ""}`} onClick={() => useSample(s)} disabled={loading} title={activeSample === s.id ? "Click again to clear" : undefined}>
               {s.label}
+              {activeSample === s.id ? "  ×" : ""}
             </button>
           ))}
         </div>
-        <div className="small" style={{ marginTop: 10 }}>
-          <a href="/?demo" style={{ color: "var(--ink-2)" }}>
-            Short on time? Open a layout Gemini 4 generated earlier →
-          </a>
-        </div>
+        <Gallery />
         {designs.length > 0 && (
           <div style={{ marginTop: 30 }}>
             <div className="small" style={{ fontWeight: 600, marginBottom: 10 }}>
@@ -136,6 +144,22 @@ export function Landing() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function Thumb({ src, alt, onRemove, outlined }: { src: string; alt: string; onRemove: () => void; outlined?: boolean }) {
+  return (
+    <div style={{ position: "relative" }}>
+      <img src={src} alt={alt} style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10, outline: outlined ? "2px solid var(--ink)" : undefined, display: "block" }} />
+      <button
+        onClick={onRemove}
+        title="Remove"
+        aria-label={`Remove ${alt}`}
+        style={{ position: "absolute", top: -6, right: -6, width: 20, height: 20, borderRadius: 10, border: "1px solid var(--line)", background: "#fff", fontSize: 12, lineHeight: "18px", padding: 0, boxShadow: "0 1px 4px rgba(0,0,0,0.15)" }}
+      >
+        ×
+      </button>
     </div>
   );
 }

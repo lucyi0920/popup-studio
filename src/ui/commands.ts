@@ -8,6 +8,11 @@ export async function handleCommand(text: string) {
     const { renderForClient } = await import("./render");
     return renderForClient();
   }
+  const dims = t.match(/(\d+(?:\.\d+)?)\s*(?:m\s*)?(?:x|×|by)\s*(\d+(?:\.\d+)?)/);
+  if (/(space|room|booth|unit|store|shop|it)\b.*\b(bigger|larger|wider|smaller|resize)|\b(bigger|larger|smaller)\b.*(space|room|booth)|^(resize|make the space)/.test(t) || (dims && /space|room|booth|size|m\b/.test(t))) {
+    const { resizeRoom } = await import("./resize");
+    return resizeRoom(dims ? [+dims[1], +dims[2]] : /smaller/.test(t) ? "smaller" : "bigger");
+  }
   if (/wall|mural|graphic|backdrop/.test(t)) {
     const { generateWallArt } = await import("../ai/wallart");
     return generateWallArt(text);
