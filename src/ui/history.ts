@@ -82,6 +82,7 @@ export function openDesign(id: string) {
   const d = useHistory.getState().designs.find((x) => x.id === id);
   if (!d) return;
   useHistory.setState({ currentId: id });
+  openedWithoutChanges(d.scene.revision);
   useStore.getState().loadScene(d.scene);
   useStore.getState().clearActivity();
   useStore.setState({ phase: "workspace", simOn: true, heatmapOn: true, routesOn: true, journeyOn: true, renderView: null });
@@ -100,6 +101,11 @@ export function deleteDesign(id: string) {
 // autosave: whenever the committed scene changes (generation, approve, edits), debounced
 let timer: number | undefined;
 let lastRevision = -1;
+/** Opening something is not a change: only save after the user (or Gemini) edits it. */
+export function openedWithoutChanges(revision: number) {
+  lastRevision = revision;
+  window.clearTimeout(timer);
+}
 useStore.subscribe((s) => {
   if (!s.scene || s.candidate || s.scene.revision === lastRevision) return;
   lastRevision = s.scene.revision;

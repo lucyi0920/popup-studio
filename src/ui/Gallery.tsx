@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Scene } from "../core/types";
 import { useStore } from "../store";
 import { useFlow } from "./flow";
-import { newDesignId } from "./history";
+import { newDesignId, openedWithoutChanges } from "./history";
 
 /** Designs generated with the app itself (real Gemini runs), bundled so anyone can explore instantly. */
 const EXAMPLES = [
@@ -15,6 +15,7 @@ export async function openExample(id: string) {
   const r = await fetch(`/examples/${id}.json`);
   if (!r.ok) return;
   const scene = (await r.json()) as Scene;
+  openedWithoutChanges(scene.revision);
   useStore.getState().loadScene(scene);
   useStore.getState().clearActivity();
   useStore.setState({ phase: "workspace", simOn: true, heatmapOn: true, routesOn: true, journeyOn: true, renderView: null });

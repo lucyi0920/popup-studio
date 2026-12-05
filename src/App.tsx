@@ -7,7 +7,7 @@ import { RenderOverlay } from "./ui/RenderOverlay";
 import fixtureScene from "./core/fixture-scene.json";
 import type { Scene } from "./core/types";
 import { useFlow } from "./ui/flow";
-import { newDesignId } from "./ui/history";
+import { newDesignId, openedWithoutChanges } from "./ui/history";
 
 export default function App() {
   const phase = useStore((s) => s.phase);
@@ -15,6 +15,7 @@ export default function App() {
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     if (q.has("demo")) {
+      openedWithoutChanges(0);
       useStore.getState().loadScene(fixtureScene as unknown as Scene);
       useStore.setState({ phase: "workspace", simOn: q.has("sim"), heatmapOn: q.has("heat") });
       useFlow.setState({ stage: "ready" });
