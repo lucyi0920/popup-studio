@@ -132,27 +132,22 @@ export function SceneContent({ scene, ghost, interactive = true }: { scene: Scen
           if (!sig && !sel) return null;
           const h = defMetrics(def).height;
           return (
-            <Html key={`lbl-${f.id}`} position={[f.position[0], h + 0.18, f.position[1]]} center zIndexRange={[2, 0]} style={{ pointerEvents: sel && interactive ? "auto" : "none" }}>
+            <Html key={`lbl-${f.id}`} position={[f.position[0], h + 0.18, f.position[1]]} center zIndexRange={[2, 0]} style={{ pointerEvents: (sel && interactive) || sig ? "auto" : "none" }}>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
               {sel && interactive && <FixtureToolbar id={f.id} locked={f.locked} hero={f.zone === "hero"} />}
-              <div
-                style={{
-                  whiteSpace: "nowrap",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  padding: "3px 8px",
-                  borderRadius: 999,
-                  background: sig ? "rgba(239,244,255,0.95)" : "rgba(255,255,255,0.95)",
-                  color: sig ? "#1d4ed8" : "#161616",
-                  border: `1px solid ${sig ? "#d9e4ff" : "#e7e5e0"}`,
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-                  fontFamily: "Inter, system-ui",
-                }}
-              >
-                {sig ? "✦ Designed by Gemini · " : ""}
-                {f.label || def.name}
-                {f.locked ? " · locked" : ""}
-              </div>
+              {sel ? (
+                <div className="fx-label">
+                  {sig ? <span className="fx-spark">✦</span> : null}
+                  {sig ? "Designed by Gemini · " : ""}
+                  {f.label || def.name}
+                  {f.locked ? " · locked" : ""}
+                </div>
+              ) : (
+                <div className="sig-badge" title={`Designed by Gemini · ${f.label || def.name}`}>
+                  <span className="fx-spark">✦</span>
+                  <span className="sig-name">Designed by Gemini · {f.label || def.name}</span>
+                </div>
+              )}
               </div>
             </Html>
           );

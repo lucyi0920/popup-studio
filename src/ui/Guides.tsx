@@ -79,6 +79,7 @@ export function Legend() {
   );
   return (
     <div className="card small" style={{ position: "absolute", right: 14, bottom: 14, padding: "10px 12px", display: "grid", gap: 6, zIndex: 2 }}>
+      <Item sw={<span style={{ width: 22, textAlign: "center", color: "#2f6bff", fontWeight: 700 }}>✦</span>} label="Designed by Gemini (hover for name)" />
       {routesOn && <Item sw={<span style={{ width: 22, borderTop: "2px dashed var(--blue)" }} />} label="Visitor routes (thicker = busier)" />}
       {simOn && (
         <>

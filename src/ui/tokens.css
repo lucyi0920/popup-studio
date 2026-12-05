@@ -71,3 +71,12 @@ button.card { transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s; }
 button.card:not(:disabled):hover { border-color: #cfcbc3; box-shadow: 0 2px 4px rgba(0,0,0,0.05), 0 12px 28px rgba(0,0,0,0.08); }
 button.card:disabled { cursor: default; box-shadow: none; }
 button:disabled { cursor: default; }
+
+/* 3D labels: a quiet ✦ marks Gemini-designed pieces; the name appears on hover or selection */
+.fx-label { white-space: nowrap; font: 600 11px Inter, system-ui; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.95); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.fx-spark { color: #2f6bff; margin-right: 4px; }
+.sig-badge { display: inline-flex; align-items: center; height: 20px; min-width: 20px; padding: 0 5px; border-radius: 999px; background: rgba(255,255,255,0.92); border: 1px solid #d9e4ff; box-shadow: 0 2px 6px rgba(0,0,0,0.08); font: 600 11px Inter, system-ui; color: #1d4ed8; cursor: default; white-space: nowrap; transition: padding 0.15s; }
+.sig-badge .fx-spark { margin: 0; }
+.sig-badge .sig-name { display: none; margin-left: 5px; }
+.sig-badge:hover { padding: 0 9px; }
+.sig-badge:hover .sig-name { display: inline; }
