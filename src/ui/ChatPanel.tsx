@@ -180,9 +180,16 @@ function MsgView({ m }: { m: Msg }) {
   if (m.role === "render")
     return (
       <div className="fade-up" style={{ margin: "10px 0" }}>
-        <span className="chip model">Nano Banana</span>
-        <img src={m.img} alt="Concept render" onClick={() => useStore.setState({ renderView: { img: m.img, src: m.src } } as any)} style={{ width: "100%", borderRadius: 12, marginTop: 8, cursor: "zoom-in", display: "block" }} />
-        <div className="small muted" style={{ marginTop: 6, lineHeight: 1.45 }}>Concept visualisation generated from the 3D layout. The 3D scene and metrics remain the source of truth.</div>
+        <span className="chip model">Nano Banana · {m.items.length} views</span>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8 }}>
+          {m.items.map((it, i) => (
+            <figure key={i} style={{ margin: 0, gridColumn: i === 0 ? "1 / -1" : undefined }}>
+              <img src={it.img} alt={it.label} onClick={() => useStore.setState({ renderView: { items: m.items, index: i } })} style={{ width: "100%", borderRadius: 10, cursor: "zoom-in", display: "block" }} />
+              <figcaption className="small muted" style={{ marginTop: 3 }}>{it.label}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <div className="small muted" style={{ marginTop: 6, lineHeight: 1.45 }}>Concept visualisations generated from the 3D layout. The 3D scene and metrics remain the source of truth.</div>
       </div>
     );
   return null;

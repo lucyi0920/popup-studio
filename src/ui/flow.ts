@@ -16,7 +16,7 @@ export type Msg =
   | { id: number; role: "assumptions"; items: Discovery["assumptions"] }
   | { id: number; role: "error"; text: string }
   | { id: number; role: "proposal"; candidate?: import("../store").Candidate; baseRevision?: number; summary: string; tradeoffs?: string; needsApproval: string[]; issues: string[]; before: any; after: any; resolved?: "approved" | "discarded" }
-  | { id: number; role: "render"; img: string; src: string }
+  | { id: number; role: "render"; items: { label: string; img: string; src: string }[] }
   | { id: number; role: "ready"; brandName: string; fixtures: number; signatures: string[]; collisions: number; reachability: number; repairs: number; rationale: string };
 
 interface FlowState {
@@ -154,7 +154,8 @@ function startBrand(opt: Discovery["styleOptions"][number]) {
   const seq = ++brandSeq;
   setStep("brand", "active", opt.label);
   const brandP = runBrandSystem(st.brief, `${opt.label}: ${opt.description}`, st.moodboard, log).then((b) => {
-    const named = { ...b, name: st.discovery?.brandName || b.name, style: opt.label };
+    // only use a name the user actually gave us
+    const named = { ...b, name: st.discovery?.brandName || "Your brand", style: opt.label };
     if (seq === brandSeq) {
       // only the latest choice may touch the scene
       const s = useStore.getState().scene;

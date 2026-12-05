@@ -45,6 +45,7 @@ SIGNATURE FIXTURES (parametric DSL, data not code)
 - Express the brand through silhouette and material, e.g. a lathe-turned travertine altar, an arch portal photo spot, a stepped plinth cluster. Make it distinctive but buildable.
 - Materials: ${MATERIAL_IDS.join(", ")}. Use the brand's materials and palette (tint is optional #RRGGBB).
 
+NAMES: never invent a brand or product name. If the brand name is "Your brand", leave brand names out of fixture labels and signature names entirely.
 ZONES: ${ZONES.join(", ")}.
 PRODUCTS: assign products to fixtures with flat surfaces: profileId "hero" (the brand's hero bottle, put 1–3 on the hero fixture), "bottle-a", "bottle-b" (secondary range). counts 1–8.
 

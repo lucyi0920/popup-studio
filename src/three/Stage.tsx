@@ -2,6 +2,7 @@ import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls, OrthographicCamera } from "@react-three/drei";
 import type { ReactNode } from "react";
 import type { Room } from "../core/types";
+import { CameraBridge } from "./cameraBridge";
 
 export function Stage({ room, children, onMissed }: { room: Room; children: ReactNode; onMissed?: () => void }) {
   const { width: W, depth: D } = room;
@@ -10,6 +11,7 @@ export function Stage({ room, children, onMissed }: { room: Room; children: Reac
   return (
     <Canvas shadows dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, antialias: true }} onPointerMissed={onMissed} style={{ background: "transparent" }}>
       <OrthographicCamera makeDefault position={[W / 2 + span * 1.25, span * 1.15, D / 2 + span * 1.45]} zoom={Math.round(560 / (span + 1.5))} near={-50} far={200} />
+      <CameraBridge />
       <OrbitControls makeDefault target={target} enableDamping dampingFactor={0.12} minPolarAngle={0.2} maxPolarAngle={1.35} minZoom={20} maxZoom={260} />
       <hemisphereLight args={["#fffaf2", "#d9d4ca", 0.55]} />
       <directionalLight

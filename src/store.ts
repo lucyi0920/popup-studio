@@ -35,7 +35,7 @@ interface State {
   journeyOn: boolean;
   activity: ActivityItem[];
   busy: string | null;
-  renderView: { img: string; src: string } | null;
+  renderView: { items: { label: string; img: string; src: string }[]; index: number } | null;
   setPhase: (p: Phase) => void;
   loadScene: (s: Scene) => void;
   commit: (s: Scene) => void;

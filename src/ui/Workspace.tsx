@@ -75,10 +75,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
         >
           Pop-up Studio
         </button>
-        <span className="chip" style={{ borderColor: scene.brand.palette.accent }}>
-          <span style={{ width: 8, height: 8, borderRadius: 4, background: scene.brand.palette.accent }} />
-          {scene.brand.name}
-        </span>
+        <BrandChip />
         <span className="chip" title={tpl.basis}>
           {tpl.label} · {scene.room.width}×{scene.room.depth} m
         </span>
@@ -163,5 +160,48 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
         {tab === "inspect" && <Inspector scene={scene} />}
       </div>
     </div>
+  );
+}
+
+function BrandChip() {
+  const brand = useStore((s) => s.scene?.brand);
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  if (!brand) return null;
+  const save = () => {
+    const name = value.trim();
+    const st = useStore.getState();
+    if (name && st.scene && name !== brand.name) st.commit({ ...st.scene, brand: { ...st.scene.brand, name } });
+    setEditing(false);
+  };
+  if (editing)
+    return (
+      <input
+        autoFocus
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") save();
+          if (e.key === "Escape") setEditing(false);
+        }}
+        placeholder="Brand name"
+        style={{ border: "1px solid var(--ink)", borderRadius: 999, padding: "4px 10px", font: "inherit", fontSize: 12, width: 160, outline: "none" }}
+      />
+    );
+  const unnamed = brand.name === "Your brand";
+  return (
+    <button
+      className="chip"
+      title="Click to rename"
+      onClick={() => {
+        setValue(unnamed ? "" : brand.name);
+        setEditing(true);
+      }}
+      style={{ borderColor: brand.palette.accent, cursor: "text", background: "var(--panel)" }}
+    >
+      <span style={{ width: 8, height: 8, borderRadius: 4, background: brand.palette.accent }} />
+      {unnamed ? <span className="muted">Your brand · add name</span> : brand.name}
+    </button>
   );
 }
