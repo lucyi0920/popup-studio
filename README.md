@@ -17,7 +17,8 @@ Small beauty and fragrance brands spend weeks and agency fees just to *see* a po
 4. **Simulate.** Seeded visitors (browsers, experiencers, buyers; mix proposed by Gemini, editable) enter through the main entrance and walk the real floor plan on an A* occupancy grid. They have a 0.25 m body radius, dwell, and slow down in crowds. **Experiencers follow the designed journey**, so changing the concept changes behaviour, not just colours. You can watch the routes, visitors and a time-aggregated heatmap.
 5. **Improve.** Ask *"Fix the congestion"*. A Gemini 4 agent uses **function calling** to run what-if simulations on copies of the layout, looks at rendered views, and proposes a patch with **measured** before/after metrics (same seed, same visitors). You approve or discard. Locked fixtures are never touched, and fixtures you edited by hand are flagged for approval.
 6. **Reimagine / rebrand.** "Reimagine as an experience" turns a functional layout into a concept with a journey, re-validated and re-simulated before you approve it. Rebrand switches to a contrasting brand. The room and your locked fixtures stay, and the layout, signature pieces and materials are redesigned.
-7. **Render.** Nano Banana turns the verified 3D view into a client-ready concept image, shown side by side with its source.
+7. **Render & walls.** Nano Banana turns the verified 3D layout into client-ready concept images (shopfront, 3/4 and plan views, each next to its 3D source), and designs brand wall graphics that are printed onto the solid walls in 3D (or uses your own image).
+8. **Explore without waiting.** Three finished demos (AURA, FORMULA 01, BLOOM) were generated with the app itself and open instantly; your own designs are kept in the browser.
 
 You can drag, rotate (R), lock (L), delete, undo and redo at any time, and every change re-runs the simulation.
 
