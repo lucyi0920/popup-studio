@@ -132,9 +132,30 @@ export interface VisitorProfile {
   source: "default" | "gemini" | "user";
 }
 
+export const JOURNEY_STAGES = ["attract", "discover", "engage", "share", "convert"] as const;
+export type JourneyStage = (typeof JOURNEY_STAGES)[number];
+
+/** One step of the customer journey, anchored to a real fixture. Dwell is an assumption, not a measurement. */
+export interface JourneyStep {
+  stage: JourneyStage;
+  title: string;
+  activity: string;
+  fixtureId: string;
+  dwellSeconds: number;
+  optional: boolean;
+}
+
+export interface ExperienceConcept {
+  name: string;
+  whyVisit: string;
+  signatureExperience: string;
+}
+
 export interface Scene {
   revision: number;
   visitors?: VisitorProfile;
+  concept?: ExperienceConcept;
+  journey?: JourneyStep[];
   room: Room;
   brand: Brand;
   defs: FixtureDef[];

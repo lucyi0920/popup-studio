@@ -105,6 +105,8 @@ export function simulate(scene: Scene, cfg: SimConfig = DEFAULT_SIM): SimResult 
   const pExperiencer = profile.mix.experiencer / total;
   const k = Math.max(0.5, Math.min(1.8, profile.dwellScale));
   const photo = usable.find((a) => a.zone === "photo-spot");
+  const fixtureIds = new Set(scene.fixtures.map((f) => f.id));
+  const journey = (scene.journey ?? []).filter((j) => fixtureIds.has(j.fixtureId));
   const others = displays.filter((d) => d !== scent && d !== hero && d !== checkout && d !== photo);
   const agents: Agent[] = [];
   for (let i = 0; i < nVisitors; i++) {
@@ -117,6 +119,14 @@ export function simulate(scene: Scene, cfg: SimConfig = DEFAULT_SIM): SimResult 
       if (hero && R.next() < 0.6) add(hero, 2, 4);
       for (const a of R.shuffle(others).slice(0, 1 + Math.floor(R.next() * 2))) add(a, 2, 4);
       if (!plan.length) add(hero ?? others[0], 2, 4);
+    } else if (archetype === "experiencer" && journey.length) {
+      // follow the designed journey in order; optional steps are taken by most, not all
+      for (const step of journey) {
+        if (step.optional && R.next() > 0.7) continue;
+        const a = usable.find((x) => x.fixtureId === step.fixtureId);
+        if (a) plan.push({ target: a.fixtureId, dwell: step.dwellSeconds * R.range(0.8, 1.2) * k });
+      }
+      if (!plan.length) add(hero ?? others[0], 4, 7);
     } else if (archetype === "experiencer") {
       // the full brand experience: hero, testing, a display, the photo moment
       add(hero, 4, 7);

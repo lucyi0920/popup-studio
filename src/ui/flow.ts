@@ -29,6 +29,7 @@ interface FlowState {
   heroP: Promise<ProductProfile | null> | null;
   stage: "idle" | "discovering" | "style" | "space" | "generating" | "ready";
   steps: Step[];
+  concept: Discovery["styleOptions"][number] | null;
 }
 
 export type StepKey = "understand" | "choose" | "brand" | "product" | "layout" | "verify" | "ready";
@@ -62,6 +63,7 @@ export const useFlow = create<FlowState>(() => ({
   heroP: null,
   stage: "idle",
   steps: STEPS,
+  concept: null,
 }));
 
 const push = (m: Omit<Msg, "id"> | any) => useFlow.setState((s) => ({ msgs: [...s.msgs, { ...m, id: mid++ }] }));
@@ -168,7 +170,7 @@ function startBrand(opt: Discovery["styleOptions"][number]) {
 }
 
 const ackText = (label: string) =>
-  `${label} it is — I'm turning it into a palette and material system now. You can still switch direction above.\n\nStep 2 of 2 · Which kind of space are you planning for? Hover to preview it in 3D.`;
+  `${label} it is — I'm turning it into a palette, materials and a visitor journey. You can still switch concept above.\n\nStep 2 of 2 · Which kind of space are you planning for? Hover to preview it in 3D.`;
 
 export function pickStyle(msgId: number, optId: string) {
   const st = useFlow.getState();
@@ -177,6 +179,7 @@ export function pickStyle(msgId: number, optId: string) {
   if (cur?.selected === optId) return;
   const opt = st.discovery.styleOptions.find((o) => o.id === optId)!;
   patchMsg(msgId, { selected: optId } as any);
+  useFlow.setState({ concept: opt });
   startBrand(opt);
   if (st.stage === "space") {
     patchMsg(ackMsgId, { text: ackText(opt.label) } as any);
@@ -214,7 +217,10 @@ export async function pickTemplate(msgId: number, t: Room["template"]) {
     useStore.getState().setBusy("Gemini 4 is designing the layout and a signature fixture (about 45 s)…");
     setStep("layout", "active", "placing fixtures with real coordinates");
     const d = st.discovery;
-    const brief = `${st.brief}\nExperiences: ${d.experiences.join(", ")}. Hero product: ${d.heroProduct}.${d.budgetSGD ? ` Budget about S$${d.budgetSGD} for fixtures.` : ""}`;
+    const c = useFlow.getState().concept;
+    const brief = `${st.brief}\nExperiences: ${d.experiences.join(", ")}. Hero product: ${d.heroProduct}.${d.budgetSGD ? ` Budget about S$${d.budgetSGD} for fixtures.` : ""}${
+      c ? `\n\nEXPERIENCE CONCEPT: ${c.label}: ${c.description}\nWhy visit: ${c.whyVisit}\nSignature experience: ${c.signatureExperience}` : ""
+    }`;
     const res = await generateLayout({
       call: callGemini,
       brief,
@@ -237,6 +243,7 @@ export async function pickTemplate(msgId: number, t: Room["template"]) {
     } else setStep("verify", "done", res.attempts > 1 ? `valid after ${res.attempts - 1} self-repair(s)` : "valid on first try");
     // staged reveal: fixtures, then products
     res.scene.visitors = d.visitorProfile;
+    if (c) res.scene.concept = { name: c.label, whyVisit: c.whyVisit, signatureExperience: c.signatureExperience };
     useStore.getState().loadScene({ ...res.scene, products: [] });
     useStore.setState({ phase: "workspace" });
     await new Promise((r) => setTimeout(r, 1400));

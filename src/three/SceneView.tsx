@@ -20,11 +20,20 @@ export function SceneContent({ scene, ghost, interactive = true }: { scene: Scen
   const profiles = useMemo(() => new Map(scene.profiles.map((p) => [p.id, p])), [scene.profiles]);
   const selectedId = useStore((s) => s.selectedId);
   const select = useStore((s) => s.select);
+  const journeyOn = useStore((s) => s.journeyOn);
   const setLive = useStore((s) => s.setLive);
   const { controls } = useThree() as any;
   const drag = useRef<{ id: string; dx: number; dz: number; start: Scene } | null>(null);
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
   const hit = useMemo(() => new THREE.Vector3(), []);
+
+  const changedCount = useMemo(() => {
+    if (!ghost) return 0;
+    return ghost.fixtures.filter((g) => {
+      const o = scene.fixtures.find((x) => x.id === g.id);
+      return !o || o.position[0] !== g.position[0] || o.position[1] !== g.position[1] || o.rotationY !== g.rotationY || o.defId !== g.defId;
+    }).length;
+  }, [ghost, scene]);
 
   const overlapIds = useMemo(() => {
     const ids = new Set<string>();
@@ -112,7 +121,7 @@ export function SceneContent({ scene, ghost, interactive = true }: { scene: Scen
           const def = ghostDefs.get(f.defId);
           const orig = scene.fixtures.find((x) => x.id === f.id);
           if (!def || (orig && orig.position[0] === f.position[0] && orig.position[1] === f.position[1] && orig.rotationY === f.rotationY && orig.defId === f.defId)) return null;
-          return <BeforeMarker key={`g-${f.id}`} before={f} beforeDef={def} after={orig} height={orig && defs.get(orig.defId) ? defMetrics(defs.get(orig.defId)!).height : 1} />;
+          return <BeforeMarker key={`g-${f.id}`} before={f} beforeDef={def} after={orig} height={orig && defs.get(orig.defId) ? defMetrics(defs.get(orig.defId)!).height : 1} showTag={changedCount <= 3} />;
         })}
       {/* labels: Gemini-designed pieces, and the selected fixture */}
       {scene.fixtures.map((f) => {
@@ -148,6 +157,7 @@ export function SceneContent({ scene, ghost, interactive = true }: { scene: Scen
             </Html>
           );
         })}
+      {journeyOn && <JourneyPins scene={scene} defs={defs} />}
       {/* invisible floor catcher so drags continue when the cursor leaves a fixture */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[scene.room.width / 2, 0.001, scene.room.depth / 2]} visible={false}>
         <planeGeometry args={[60, 60]} />
@@ -202,7 +212,7 @@ function Rise({ delay, children, onPointerDown, cursor = "auto" }: { delay: numb
 }
 
 /** "Before" position of a fixture the proposal moved: dashed floor outline plus an arrow to where it went. */
-function BeforeMarker({ before, beforeDef, after, height }: { before: Fixture; beforeDef: FixtureDef; after?: Fixture; height: number }) {
+function BeforeMarker({ before, beforeDef, after, height, showTag }: { before: Fixture; beforeDef: FixtureDef; after?: Fixture; height: number; showTag: boolean }) {
   const outline = useMemo(() => {
     const c = obbCorners(fixtureObb(before, beforeDef));
     return [...c, c[0]].map(([x, z]) => new THREE.Vector3(x, 0.015, z));
@@ -224,14 +234,14 @@ function BeforeMarker({ before, beforeDef, after, height }: { before: Fixture; b
       <Line points={outline} color="#2F6BFF" lineWidth={1.6} dashed dashSize={0.08} gapSize={0.06} />
       {arrow && <Line points={arrow.shaft} color="#2F6BFF" lineWidth={2} />}
       {arrow && <Line points={arrow.head} color="#2F6BFF" lineWidth={2} />}
-      {after && (
+      {after && showTag && (
         <Html position={[after.position[0], height + 0.45, after.position[1]]} center zIndexRange={[3, 0]} style={{ pointerEvents: "none" }}>
           <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, color: "#fff", background: "#2F6BFF", borderRadius: 999, padding: "3px 9px", fontFamily: "Inter, system-ui", boxShadow: "0 2px 8px rgba(47,107,255,0.35)" }}>
             {changeLabel(before, after)}
           </div>
         </Html>
       )}
-      {!after && (
+      {!after && showTag && (
         <Html position={[before.position[0], 0.4, before.position[1]]} center style={{ pointerEvents: "none" }}>
           <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, color: "#fff", background: "#E5484D", borderRadius: 999, padding: "3px 9px", fontFamily: "Inter, system-ui" }}>Removed</div>
         </Html>
@@ -295,5 +305,38 @@ function FixtureToolbar({ id, locked, hero }: { id: string; locked: boolean; her
       <B label={locked ? "Unlock" : "Lock"} title="Lock (L): Gemini will never move it" onClick={() => st.toggleLock(id)} />
       <B label="Delete" title={hero ? "The hero display can't be deleted" : "Delete (⌫)"} disabled={locked || hero} onClick={() => st.removeFixture(id)} />
     </div>
+  );
+}
+
+const STAGE_COLOR: Record<string, string> = { attract: "#7C5CFF", discover: "#2F6BFF", engage: "#0E9F8E", share: "#E0732B", convert: "#161616" };
+
+/** Numbered journey steps floating above the fixtures they happen at. */
+function JourneyPins({ scene, defs }: { scene: Scene; defs: Map<string, FixtureDef> }) {
+  const steps = scene.journey ?? [];
+  const byFixture = new Map<string, { n: number; stage: string; title: string }[]>();
+  steps.forEach((st, i) => {
+    if (!scene.fixtures.some((f) => f.id === st.fixtureId)) return;
+    byFixture.set(st.fixtureId, [...(byFixture.get(st.fixtureId) ?? []), { n: i + 1, stage: st.stage, title: st.title }]);
+  });
+  return (
+    <>
+      {[...byFixture.entries()].map(([id, list]) => {
+        const f = scene.fixtures.find((x) => x.id === id)!;
+        const def = defs.get(f.defId);
+        const h = def ? defMetrics(def).height : 1;
+        return (
+          <Html key={`jp-${id}`} position={[f.position[0], h + 0.62, f.position[1]]} center zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
+            <div style={{ display: "flex", gap: 4 }}>
+              {list.map((x) => (
+                <div key={x.n} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", fontSize: 11, fontWeight: 600, fontFamily: "Inter, system-ui", color: "#fff", background: STAGE_COLOR[x.stage] ?? "#161616", borderRadius: 999, padding: "3px 9px 3px 3px", boxShadow: "0 2px 8px rgba(0,0,0,0.18)" }}>
+                  <span style={{ width: 16, height: 16, borderRadius: 8, background: "rgba(255,255,255,0.25)", display: "inline-grid", placeItems: "center", fontSize: 10 }}>{x.n}</span>
+                  {x.stage[0].toUpperCase() + x.stage.slice(1)}
+                </div>
+              ))}
+            </div>
+          </Html>
+        );
+      })}
+    </>
   );
 }

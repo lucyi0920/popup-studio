@@ -38,7 +38,7 @@ export function ChatPanel() {
             Ask Gemini <span className="muted" style={{ fontWeight: 400 }}>— it edits the layout, tests it in simulation, then asks you to approve</span>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-            {["Fix the congestion", "Make the hero more visible", rebrandLabel, "Render for client"].map((s) => (
+            {["Reimagine as an experience", "Fix the congestion", rebrandLabel, "Render for client"].map((s) => (
               <button key={s} className="btn" style={{ fontSize: 12, padding: "5px 10px" }} onClick={() => send(s)} disabled={!!busy}>
                 {s}
               </button>
@@ -105,7 +105,7 @@ function MsgView({ m }: { m: Msg }) {
     );
   if (m.role === "styles" && m.selected && stage !== "style" && stage !== "space") {
     const o = m.options.find((x) => x.id === m.selected);
-    return <Answered label="Style" value={o?.label ?? ""} img={o?.img} />;
+    return <Answered label="Concept" value={o?.label ?? ""} img={o?.img} />;
   }
   if (m.role === "templates" && m.selected && stage !== "space") {
     const tpl = ROOM_TEMPLATES[m.selected];
@@ -116,7 +116,7 @@ function MsgView({ m }: { m: Msg }) {
     return (
       <div className="fade-up" style={{ display: "grid", gap: 8, margin: "8px 0" }}>
         <div className="small" style={{ fontWeight: 600 }}>
-          Step 1 of 2 · Style direction <span className="muted" style={{ fontWeight: 400 }}>— shapes the palette, materials and signature fixture</span>
+          Step 1 of 2 · Experience concept <span className="muted" style={{ fontWeight: 400 }}>— why people come, what they do, how it looks</span>
         </div>
         {m.options.map((o) => {
           const sel = m.selected === o.id;
@@ -136,6 +136,12 @@ function MsgView({ m }: { m: Msg }) {
               <div style={{ padding: "10px 12px" }}>
                 <div style={{ fontWeight: 600, fontSize: 13.5 }}>{o.label}</div>
                 <div className="small muted" style={{ marginTop: 3, lineHeight: 1.45 }}>{o.description}</div>
+                {o.signatureExperience && (
+                  <div className="small" style={{ marginTop: 5, lineHeight: 1.4 }}>
+                    <b style={{ fontWeight: 600 }}>✦ </b>
+                    {o.signatureExperience}
+                  </div>
+                )}
               </div>
             </button>
           );

@@ -1,4 +1,5 @@
-import type { Brand, Fixture, FixtureDef, Product, Room, Scene } from "../core/types";
+import type { Brand, Fixture, FixtureDef, JourneyStep, Product, Room, Scene } from "../core/types";
+import { JOURNEY_STAGES } from "../core/types";
 import { checkDef, defLookup } from "../core/dsl";
 import { PRESETS, PRESET_IDS } from "../core/presets";
 import { geometricIssues, nudge, type Issue } from "../core/validate";
@@ -34,6 +35,7 @@ interface RawLayout {
   signatureDefs: unknown[];
   fixtures: any[];
   products: { profileId: string; parentId: string; count: number }[];
+  journey?: any[];
 }
 
 export interface LayoutResult {
@@ -88,7 +90,19 @@ export function rawToScene(
     });
   }
   for (const lf of locked?.fixtures ?? []) fixtures.push(structuredClone(lf));
-  const scene: Scene = { ...base, defs, fixtures, products: [] };
+  const ids = new Set(fixtures.map((f) => f.id));
+  const journey: JourneyStep[] = (Array.isArray(raw.journey) ? raw.journey : [])
+    .filter((j: any) => j && ids.has(String(j.fixtureId)) && (JOURNEY_STAGES as readonly string[]).includes(j.stage))
+    .slice(0, 6)
+    .map((j: any) => ({
+      stage: j.stage,
+      title: String(j.title ?? j.stage).slice(0, 60),
+      activity: String(j.activity ?? "").slice(0, 200),
+      fixtureId: String(j.fixtureId),
+      dwellSeconds: Math.max(5, Math.min(120, Number(j.dwellSeconds) || 20)),
+      optional: !!j.optional,
+    }));
+  const scene: Scene = { ...base, defs, fixtures, products: [], ...(journey.length ? { journey } : {}) };
   scene.products = placeProducts(scene, raw.products ?? []);
   return { scene, defIssues };
 }

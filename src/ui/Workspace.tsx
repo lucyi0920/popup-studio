@@ -4,12 +4,13 @@ import { SceneContent } from "../three/SceneView";
 import { Heatmap, Routes, Visitors } from "../three/SimLayer";
 import { useStore } from "../store";
 import { useSim } from "./useSim";
-import { ActivityPanel, Inspector, MetricsPanel } from "./Panels";
+import { ActivityPanel, Inspector, JourneyPanel, MetricsPanel } from "./Panels";
+import { handleCommand } from "./commands";
 import { ROOM_TEMPLATES } from "../core/rooms";
 import { BuildProgress, Legend, WallToggles } from "./Guides";
 import { decideProposal } from "./flow";
 
-type Tab = "activity" | "metrics" | "inspect";
+type Tab = "journey" | "activity" | "metrics" | "inspect";
 
 export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?: React.ReactNode }) {
   const scene = useStore((s) => s.scene)!;
@@ -17,6 +18,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
   const showCandidate = useStore((s) => s.showCandidate);
   const simOn = useStore((s) => s.simOn);
   const simSpeed = useStore((s) => s.simSpeed);
+  const journeyOn = useStore((s) => s.journeyOn);
   const heatmapOn = useStore((s) => s.heatmapOn);
   const routesOn = useStore((s) => s.routesOn);
   const select = useStore((s) => s.select);
@@ -31,6 +33,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
 
   useEffect(() => {
     if (busy) setTab("activity");
+    else if (scene.journey?.length || candidate?.scene.journey?.length) setTab("journey");
   }, [busy]);
   useEffect(() => {
     if (selectedId && !busy) setTab("inspect");
@@ -95,6 +98,11 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
         <button className={`btn ${routesOn ? "on" : ""}`} onClick={() => toggle("routesOn")}>
           Routes
         </button>
+        {(scene.journey?.length ?? 0) > 0 && (
+          <button className={`btn ${journeyOn ? "on" : ""}`} onClick={() => toggle("journeyOn")}>
+            Journey
+          </button>
+        )}
         <button className={`btn ${heatmapOn ? "on" : ""}`} onClick={() => toggle("heatmapOn")}>
           Heatmap
         </button>
@@ -143,12 +151,13 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
       </div>
       <div className="right">
         <div className="tabs">
-          {(["activity", "metrics", "inspect"] as Tab[]).map((t) => (
+          {(["journey", "activity", "metrics", "inspect"] as Tab[]).map((t) => (
             <button key={t} className={`tab ${tab === t ? "on" : ""}`} onClick={() => setTab(t)}>
-              {t === "activity" ? "Gemini activity" : t === "metrics" ? "Metrics" : "Inspector"}
+              {t === "journey" ? "Journey" : t === "activity" ? "Gemini" : t === "metrics" ? "Metrics" : "Inspector"}
             </button>
           ))}
         </div>
+        {tab === "journey" && <JourneyPanel scene={candidate && showCandidate ? candidate.scene : scene} onReimagine={() => handleCommand("Reimagine this space as a memorable, shareable experience")} />}
         {tab === "activity" && <ActivityPanel />}
         {tab === "metrics" && bundle && <MetricsPanel metrics={bundle.metrics} compare={candidate && candBundle ? candBundle.metrics : null} scene={scene} compareScene={candidate?.scene ?? null} />}
         {tab === "inspect" && <Inspector scene={scene} />}

@@ -12,7 +12,7 @@ export interface Discovery {
   heroProduct: string;
   budgetSGD: number | null;
   assumptions: { slot: string; value: string; reason: string }[];
-  styleOptions: { id: string; label: string; description: string; imagePrompt: string }[];
+  styleOptions: { id: string; label: string; description: string; whyVisit: string; signatureExperience: string; imagePrompt: string }[];
   recommendedTemplate: Room["template"];
   visitorProfile: VisitorProfile;
   reply: string;
@@ -20,14 +20,14 @@ export interface Discovery {
 
 const DISCOVERY_SYSTEM = `You are the creative director inside Pop-up Studio. A small beauty or fragrance brand describes a pop-up they want.
 Infer what you can from their words and moodboard images; do NOT ask about things you can reasonably assume — list those as assumptions instead.
-Propose exactly 3 distinct spatial style directions grounded in their moodboard (e.g. a gallery, a laboratory, a sanctuary — or a mix you invent), each with a vivid one-line description and an image prompt for an editorial interior photo of that direction (no people, no text).
+Propose exactly 3 distinct EXPERIENCE CONCEPTS for the pop-up, not just decor styles. A great pop-up gives people a reason to come, something to do, a memorable moment and something to share. Each concept needs: a evocative name (e.g. "The Invisible Garden", "The Scent Laboratory", "Memory of a Scent"), a one-line description of the look & feel, "whyVisit" (one sentence: why someone would come), "signatureExperience" (the one thing people do or see there, e.g. a blind-smell discovery mission or a surreal botanical sculpture), and an image prompt for an editorial interior photo of that concept (no people, no text). Make the three genuinely different in what visitors DO.
 Recommend a space template: "booth" (6×4 m mall-concourse booth with a branded backdrop wall, open on three sides — the most common brand activation), "atrium" (6×4 m island open on all sides), "boutique" (5×6 m enclosed short-term mall unit with a glass shopfront), or "shophouse" (5×12 m narrow street unit).
 Also propose who will visit, for a crowd simulation: shares of "browser" (glances, leaves), "experiencer" (tests products, takes photos, lingers) and "buyer" (goes to checkout). Base it on the brief: experiential launches skew to browsers/experiencers; restocks or sales skew to buyers. Buyers are usually a minority at pop-ups. dwell: "short" | "medium" | "long". peakVisitors: how many people in the space over a busy few minutes (10–40). rationale: one sentence. These are assumptions, not data.
 Write "reply" as 1–2 warm, concise sentences that show you understood their brand and then ask them to pick a direction.
 Output JSON only:
 { "brandName": string, "category": string, "experiences": string[], "heroProduct": string, "budgetSGD": number|null,
   "assumptions": [{ "slot": string, "value": string, "reason": string }],
-  "styleOptions": [{ "id": string, "label": string, "description": string, "imagePrompt": string }],
+  "styleOptions": [{ "id": string, "label": string, "description": string, "whyVisit": string, "signatureExperience": string, "imagePrompt": string }],
   "recommendedTemplate": "booth"|"atrium"|"boutique"|"shophouse",
   "visitorProfile": { "browser": number, "experiencer": number, "buyer": number, "dwell": "short"|"medium"|"long", "peakVisitors": number, "rationale": string },
   "reply": string }`;

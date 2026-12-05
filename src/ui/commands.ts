@@ -8,6 +8,10 @@ export async function handleCommand(text: string) {
     const { renderForClient } = await import("./render");
     return renderForClient();
   }
+  if (/reimagine|experience|memorable|shareable|instagram|immersive/.test(t)) {
+    const { runReimagine } = await import("../ai/reimagine");
+    return runReimagine(text);
+  }
   if (/rebrand|formula|aura/.test(t)) {
     const { runRebrand } = await import("../ai/rebrand");
     return runRebrand();

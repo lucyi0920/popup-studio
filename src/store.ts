@@ -32,6 +32,7 @@ interface State {
   routesOn: boolean;
   /** Playback speed of the visitor simulation, as a multiple of real time. */
   simSpeed: number;
+  journeyOn: boolean;
   activity: ActivityItem[];
   busy: string | null;
   renderView: { img: string; src: string } | null;
@@ -44,7 +45,7 @@ interface State {
   redo: () => void;
   select: (id: string | null) => void;
   setCandidate: (c: Candidate | null) => void;
-  toggle: (k: "simOn" | "heatmapOn" | "routesOn" | "showCandidate") => void;
+  toggle: (k: "simOn" | "heatmapOn" | "routesOn" | "showCandidate" | "journeyOn") => void;
   /** A user's geometric edit: refused if the fixture is locked or the new pose collides; marks it user-modified. */
   editFixture: (id: string, patch: Partial<Pick<Fixture, "position" | "rotationY">>) => boolean;
   toggleLock: (id: string) => void;
@@ -71,6 +72,7 @@ export const useStore = create<State>((set, get) => ({
   heatmapOn: false,
   routesOn: true,
   simSpeed: 2,
+  journeyOn: true,
   activity: [],
   busy: null,
   renderView: null,

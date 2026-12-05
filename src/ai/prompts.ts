@@ -65,9 +65,18 @@ type Out = {
   }[];
   fixtures: { id: string; defId: string; zone: string; position: [number, number]; rotationY: number; label?: string }[];
   products: { profileId: "hero"|"bottle-a"|"bottle-b"; parentId: string; count: number }[];
+  journey: {                               // 4–5 steps, in visiting order
+    stage: "attract"|"discover"|"engage"|"share"|"convert";
+    title: string;                         // short, evocative, e.g. "Follow the scent trail"
+    activity: string;                      // one sentence: what the visitor DOES here
+    fixtureId: string;                     // MUST be one of your fixtures' ids
+    dwellSeconds: number;                  // assumption, 5–120
+    optional: boolean;
+  }[];
 };
 
-Think through the visitor journey (enter → hero → explore → test → photo → checkout → exit), then place fixtures with real arithmetic. Output only the JSON.`;
+If an EXPERIENCE CONCEPT is given, the layout must stage it: the signature fixture embodies the concept's signature experience, and the journey turns the concept into concrete steps people take (attract → discover → engage → share → convert). Not every visitor does every step; mark side activities optional.
+Think through that journey, then place fixtures with real arithmetic. Output only the JSON.`;
 
 export function layoutUserPrompt(brief: string, brand: Brand, room: Room) {
   return `BRIEF

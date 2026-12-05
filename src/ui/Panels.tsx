@@ -234,3 +234,77 @@ function VisitorAssumptions({ scene }: { scene: Scene }) {
     </div>
   );
 }
+
+const STAGE_HINT: Record<string, string> = {
+  attract: "Draws people in",
+  discover: "Find something new",
+  engage: "Do something",
+  share: "A moment worth posting",
+  convert: "Buy or take home",
+};
+const STAGE_DOT: Record<string, string> = { attract: "#7C5CFF", discover: "#2F6BFF", engage: "#0E9F8E", share: "#E0732B", convert: "#161616" };
+
+export function JourneyPanel({ scene, onReimagine }: { scene: Scene; onReimagine: () => void }) {
+  const selectedId = useStore((s) => s.selectedId);
+  const busy = useStore((s) => s.busy);
+  const steps = (scene.journey ?? []).filter((j) => scene.fixtures.some((f) => f.id === j.fixtureId));
+  return (
+    <div style={{ padding: 16 }}>
+      {scene.concept ? (
+        <div style={{ marginBottom: 14 }}>
+          <div className="small muted" style={{ textTransform: "uppercase", letterSpacing: "0.08em" }}>Experience concept</div>
+          <div className="serif" style={{ fontSize: 22, marginTop: 4 }}>{scene.concept.name}</div>
+          <div className="small" style={{ marginTop: 6, lineHeight: 1.5 }}>
+            <b style={{ fontWeight: 600 }}>Why visit · </b>
+            {scene.concept.whyVisit}
+          </div>
+          <div className="small" style={{ marginTop: 4, lineHeight: 1.5 }}>
+            <b style={{ fontWeight: 600 }}>Signature · </b>
+            {scene.concept.signatureExperience}
+          </div>
+        </div>
+      ) : null}
+      {steps.length ? (
+        <>
+          <div className="small" style={{ fontWeight: 600, marginBottom: 8 }}>Visitor journey</div>
+          <div style={{ display: "grid", gap: 6 }}>
+            {steps.map((st, i) => {
+              const f = scene.fixtures.find((x) => x.id === st.fixtureId);
+              const sel = selectedId === st.fixtureId;
+              return (
+                <button
+                  key={i}
+                  onClick={() => useStore.getState().select(st.fixtureId)}
+                  style={{ textAlign: "left", display: "grid", gridTemplateColumns: "26px 1fr", gap: 10, border: `1px solid ${sel ? "var(--ink)" : "var(--line)"}`, borderRadius: 12, padding: "10px 12px", background: "var(--panel)" }}
+                >
+                  <span style={{ width: 24, height: 24, borderRadius: 12, background: STAGE_DOT[st.stage], color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 600 }}>{i + 1}</span>
+                  <span>
+                    <span className="small muted" style={{ textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                      {st.stage} · {STAGE_HINT[st.stage]}
+                      {st.optional ? " · optional" : ""}
+                    </span>
+                    <span style={{ display: "block", fontSize: 13.5, fontWeight: 600, marginTop: 2 }}>{st.title}</span>
+                    <span className="small" style={{ display: "block", marginTop: 2, lineHeight: 1.45 }}>{st.activity}</span>
+                    <span className="small muted" style={{ display: "block", marginTop: 4 }}>
+                      at {f?.label || f?.id} · ~{st.dwellSeconds}s assumed
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="small muted" style={{ marginTop: 10, lineHeight: 1.5 }}>
+            Experiencers in the simulation follow this journey in order; optional steps are taken by about 70%. Dwell times are assumptions.
+          </div>
+        </>
+      ) : (
+        <div className="small muted" style={{ lineHeight: 1.55 }}>
+          This layout has no visitor journey yet. Ask Gemini to turn it into an experience: a reason to visit, something to do, a moment to share.
+        </div>
+      )}
+      <button className="btn" style={{ marginTop: 14 }} disabled={!!busy} onClick={onReimagine}>
+        ✦ Reimagine as an experience
+      </button>
+    </div>
+  );
+}
