@@ -5,7 +5,7 @@
 Small beauty and fragrance brands spend weeks and agency fees just to *see* a pop-up. Pop-up Studio turns a one-line brief and a moodboard into an editable 3D store. Every change, whether you make it by hand or Gemini makes it, is checked against real geometry and a seeded visitor simulation.
 
 - **Live app:** https://popup-studio-8147406614.asia-southeast1.run.app
-- **Demo video:** _(link in submission)_
+- **Demo video:** https://youtu.be/tJ35AaQtmdE
 
 ---
 
