@@ -103,16 +103,20 @@ function MsgView({ m }: { m: Msg }) {
   if (m.role === "styles")
     return (
       <div className="fade-up" style={{ display: "grid", gap: 8, margin: "8px 0" }}>
+        <div className="small" style={{ fontWeight: 600 }}>
+          Step 1 of 2 · Style direction <span className="muted" style={{ fontWeight: 400 }}>— shapes the palette, materials and signature fixture</span>
+        </div>
         {m.options.map((o) => {
           const sel = m.selected === o.id;
-          const disabled = stage !== "style";
+          const disabled = stage !== "style" && stage !== "space";
           return (
             <button
               key={o.id}
               onClick={() => pickStyle(m.id, o.id)}
               disabled={disabled && !sel}
               className="card"
-              style={{ textAlign: "left", padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: "92px 1fr", border: sel ? "2px solid var(--ink)" : undefined, opacity: disabled && !sel ? 0.5 : 1 }}
+              title={disabled ? undefined : "Pick a direction — you can change it until you choose the space"}
+              style={{ textAlign: "left", padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: "92px 1fr", border: sel ? "2px solid var(--ink)" : undefined, opacity: disabled && !sel ? 0.5 : m.selected && !sel ? 0.75 : 1 }}
             >
               <div style={{ background: "var(--soft)", height: 92 }}>
                 {o.img ? <img src={o.img} alt="" style={{ width: 92, height: 92, objectFit: "cover", display: "block" }} /> : <div className="small muted pulse" style={{ padding: 10 }}>{o.failed ? "—" : "Nano Banana…"}</div>}

@@ -103,10 +103,23 @@ export async function startFlow(brief: string, moodboard: InlineImage[], product
 
 export function pickStyle(msgId: number, optId: string) {
   const st = useFlow.getState();
-  if (st.stage !== "style" || !st.discovery) return;
+  if ((st.stage !== "style" && st.stage !== "space") || !st.discovery) return;
+  const cur = st.msgs.find((m) => m.id === msgId) as Extract<Msg, { role: "styles" }> | undefined;
+  if (cur?.selected === optId) return;
+  const changing = st.stage === "space";
   const opt = st.discovery.styleOptions.find((o) => o.id === optId)!;
   patchMsg(msgId, { selected: optId } as any);
-  push({ role: "user", text: opt.label });
+  if (changing) {
+    // user changed their mind before choosing the space: rebuild the brand system for the new direction
+    const brandP = runBrandSystem(st.brief, `${opt.label}: ${opt.description}`, st.moodboard, log).then((b) => {
+      const s = useStore.getState().scene;
+      if (s) useStore.getState().setLive({ ...s, brand: b });
+      return b;
+    });
+    brandP.catch(() => {});
+    useFlow.setState({ brandP });
+    return;
+  }
   const brandP = runBrandSystem(st.brief, `${opt.label}: ${opt.description}`, st.moodboard, log).then((b) => {
     const s = useStore.getState().scene;
     if (s) useStore.getState().setLive({ ...s, brand: b });
@@ -115,7 +128,7 @@ export function pickStyle(msgId: number, optId: string) {
   });
   brandP.catch(() => {});
   useFlow.setState({ brandP, stage: "space" });
-  push({ role: "ai", text: "Lovely. Which kind of space are you planning for? I've highlighted the one that fits your brief." });
+  push({ role: "ai", text: `${opt.label} it is — I'm turning it into a palette and material system now (you can still switch direction above).\n\nStep 2 of 2 · Which kind of space are you planning for? Hover to preview it in 3D; I've highlighted the one that fits your brief.` });
   push({ role: "templates", recommended: st.discovery.recommendedTemplate });
 }
 
