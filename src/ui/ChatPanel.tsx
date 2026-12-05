@@ -10,6 +10,8 @@ export function ChatPanel() {
   const stage = useFlow((s) => s.stage);
   const busy = useStore((s) => s.busy);
   const [text, setText] = useState("");
+  const brandName = useStore((s) => s.scene?.brand.name ?? "");
+  const rebrandLabel = brandName.toUpperCase().includes("FORMULA") ? "Rebrand for AURA" : "Rebrand for FORMULA 01";
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs.length, busy]);
   const send = (t = text) => {
@@ -33,7 +35,7 @@ export function ChatPanel() {
       {stage === "ready" && (
         <div style={{ borderTop: "1px solid var(--line)", padding: 12 }}>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-            {["Fix the congestion", "Make the hero more visible", "Render for client"].map((s) => (
+            {["Fix the congestion", "Make the hero more visible", rebrandLabel, "Render for client"].map((s) => (
               <button key={s} className="btn" style={{ fontSize: 12, padding: "5px 10px" }} onClick={() => send(s)} disabled={!!busy}>
                 {s}
               </button>

@@ -8,6 +8,10 @@ export async function handleCommand(text: string) {
     const { renderForClient } = await import("./render");
     return renderForClient();
   }
+  if (/rebrand|formula|aura/.test(t)) {
+    const { runRebrand } = await import("../ai/rebrand");
+    return runRebrand();
+  }
   const { runOptimizer } = await import("../ai/agent");
   return runOptimizer(text);
 }

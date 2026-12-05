@@ -48,9 +48,15 @@ export interface LayoutResult {
   totalCost: number;
 }
 
-export function rawToScene(raw: RawLayout, base: Omit<Scene, "defs" | "fixtures" | "products">): { scene: Scene; defIssues: Issue[] } {
+export function rawToScene(
+  raw: RawLayout,
+  base: Omit<Scene, "defs" | "fixtures" | "products">,
+  locked?: { fixtures: Fixture[]; defs: FixtureDef[] },
+): { scene: Scene; defIssues: Issue[] } {
   const defIssues: Issue[] = [];
-  const defs: FixtureDef[] = [];
+  const defs: FixtureDef[] = [...(locked?.defs ?? [])];
+  const lockedIds = new Set((locked?.fixtures ?? []).map((f) => f.id));
+  raw = { ...raw, fixtures: (raw.fixtures ?? []).filter((f: any) => !lockedIds.has(f.id)) };
   for (const d of raw.signatureDefs ?? []) {
     const withMeta = { ...sanitizeDef(d), origin: "gemini", signature: true };
     const { def, problems } = checkDef(withMeta);
@@ -81,6 +87,7 @@ export function rawToScene(raw: RawLayout, base: Omit<Scene, "defs" | "fixtures"
       source: "ai",
     });
   }
+  for (const lf of locked?.fixtures ?? []) fixtures.push(structuredClone(lf));
   const scene: Scene = { ...base, defs, fixtures, products: [] };
   scene.products = placeProducts(scene, raw.products ?? []);
   return { scene, defIssues };
@@ -155,12 +162,19 @@ export async function generateLayout(opts: {
   maxRepairs?: number;
   thinkingLevel?: "LOW" | "MEDIUM" | "HIGH";
   onActivity?: (e: ActivityEvent) => void;
+  locked?: { fixtures: Fixture[]; defs: FixtureDef[] };
+  extra?: string;
 }): Promise<LayoutResult> {
   const { call, brief, brand, room, profiles } = opts;
   const maxRepairs = opts.maxRepairs ?? 2;
   const emit = opts.onActivity ?? (() => {});
   const base = { revision: 0, room, brand, profiles };
-  const contents: any[] = [{ role: "user", parts: [{ text: layoutUserPrompt(brief, brand, room) }] }];
+  const lockedNote = opts.locked?.fixtures.length
+    ? `\n\nLOCKED FIXTURES — the user locked these. Keep them EXACTLY (same id, defId, position, rotationY) in your fixtures list and design around them:\n${JSON.stringify(
+        opts.locked.fixtures.map((f) => ({ id: f.id, defId: f.defId, zone: f.zone, position: f.position, rotationY: f.rotationY })),
+      )}${opts.locked.defs.length ? `\nTheir custom definitions (already available as defIds): ${opts.locked.defs.map((d) => d.id).join(", ")}` : ""}`
+    : "";
+  const contents: any[] = [{ role: "user", parts: [{ text: layoutUserPrompt(brief, brand, room) + lockedNote + (opts.extra ? `\n\n${opts.extra}` : "") }] }];
   const issuesPerAttempt: number[] = [];
   const rawTexts: string[] = [];
   let totalMs = 0;
@@ -187,7 +201,7 @@ export async function generateLayout(opts: {
       contents.push(res.content, { role: "user", parts: [{ text: "Your output was not valid JSON. Return the full layout JSON only." }] });
       continue;
     }
-    const { scene, defIssues } = rawToScene(raw, base);
+    const { scene, defIssues } = rawToScene(raw, base, opts.locked);
     const issues = [...defIssues, ...geometricIssues(scene)].filter((i) => i.severity === "error");
     issuesPerAttempt.push(issues.length);
     emit({

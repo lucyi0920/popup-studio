@@ -55,4 +55,23 @@ if (scenario === "render") {
   await page.waitForTimeout(1000);
   await shot("render");
 }
+if (scenario === "rebrand") {
+  await page.goto("http://localhost:5173/?demo");
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => {
+    const st = window.__store.getState();
+    st.commit({ ...st.scene, fixtures: st.scene.fixtures.map((f) => (f.zone === "checkout" ? { ...f, locked: true } : f)) });
+  });
+  await page.getByRole("button", { name: /Rebrand for/ }).click();
+  el("clicked rebrand");
+  await page.waitForSelector("text=Approve", { timeout: 300000 }).catch(() => el("no proposal"));
+  el("proposal");
+  await page.waitForTimeout(2000);
+  await shot("rebrand-after");
+  await page.getByRole("button", { name: "Approve" }).click();
+  await page.waitForTimeout(1500);
+  await shot("rebrand-approved");
+  const locked = await page.evaluate(() => window.__store.getState().scene.fixtures.filter((f) => f.locked).map((f) => [f.id, f.position]));
+  console.log("locked after:", JSON.stringify(locked));
+}
 await browser.close();

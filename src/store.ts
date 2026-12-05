@@ -92,3 +92,5 @@ export const useStore = create<State>((set, get) => ({
   clearActivity: () => set({ activity: [] }),
   setBusy: (busy) => set({ busy }),
 }));
+
+if (import.meta.env.DEV) (window as any).__store = useStore;
