@@ -1,13 +1,14 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import type { Scene } from "../core/types";
 import { defLookup, defMetrics } from "../core/dsl";
 import { PRESETS } from "../core/presets";
 import { useStore } from "../store";
 import { FixtureMesh } from "./FixtureMesh";
 import { Room } from "./Room";
-import { geometricIssues } from "../core/validate";
+import { geometricIssues, poseIsLegal } from "../core/validate";
 
 const SNAP = 0.05;
 const snap = (v: number) => Math.round(v / SNAP) * SNAP;
@@ -48,9 +49,24 @@ export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { 
     e.stopPropagation();
     if (!e.ray.intersectPlane(plane, hit)) return;
     const cur = useStore.getState().scene!;
+    const me = cur.fixtures.find((f) => f.id === d.id);
+    if (!me) return;
     const x = snap(hit.x + d.dx);
     const z = snap(hit.z + d.dz);
-    setLive({ ...cur, fixtures: cur.fixtures.map((f) => (f.id === d.id ? { ...f, position: [x, z] } : f)) });
+    const at = (px: number, pz: number) => ({ ...cur, fixtures: cur.fixtures.map((f) => (f.id === d.id ? { ...f, position: [px, pz] as [number, number] } : f)) });
+    // physically blocked: try the full move, then slide along each axis, else stay put
+    for (const [px, pz] of [
+      [x, z],
+      [x, me.position[1]],
+      [me.position[0], z],
+    ] as [number, number][]) {
+      if (px === me.position[0] && pz === me.position[1]) continue;
+      const cand = at(px, pz);
+      if (poseIsLegal(cand, d.id)) {
+        setLive(cand);
+        return;
+      }
+    }
   };
   const onUp = (e: ThreeEvent<PointerEvent>) => {
     const d = drag.current;
@@ -96,6 +112,38 @@ export function SceneContent({ scene, ghost, interactive = true, stage = 3 }: { 
           const orig = scene.fixtures.find((x) => x.id === f.id);
           if (!def || (orig && orig.position[0] === f.position[0] && orig.position[1] === f.position[1] && orig.rotationY === f.rotationY && orig.defId === f.defId)) return null;
           return <FixtureMesh key={`g-${f.id}`} fixture={f} def={def} products={[]} profiles={profiles} ghost />;
+        })}
+      {/* labels: Gemini-designed pieces, and the selected fixture */}
+      {stage >= 2 &&
+        scene.fixtures.map((f) => {
+          const def = defs.get(f.defId);
+          if (!def) return null;
+          const sig = def.origin === "gemini";
+          const sel = selectedId === f.id;
+          if (!sig && !sel) return null;
+          const h = defMetrics(def).height;
+          return (
+            <Html key={`lbl-${f.id}`} position={[f.position[0], h + 0.18, f.position[1]]} center zIndexRange={[2, 0]} style={{ pointerEvents: "none" }}>
+              <div
+                style={{
+                  whiteSpace: "nowrap",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: "3px 8px",
+                  borderRadius: 999,
+                  background: sig ? "rgba(239,244,255,0.95)" : "rgba(255,255,255,0.95)",
+                  color: sig ? "#1d4ed8" : "#161616",
+                  border: `1px solid ${sig ? "#d9e4ff" : "#e7e5e0"}`,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+                  fontFamily: "Inter, system-ui",
+                }}
+              >
+                {sig ? "✦ Designed by Gemini · " : ""}
+                {f.label || def.name}
+                {f.locked ? " · 🔒" : ""}
+              </div>
+            </Html>
+          );
         })}
       {/* invisible floor catcher so drags continue when the cursor leaves a fixture */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[scene.room.width / 2, 0.001, scene.room.depth / 2]} visible={false}>

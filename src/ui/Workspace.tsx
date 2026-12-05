@@ -6,6 +6,8 @@ import { useStore } from "../store";
 import { useSim } from "./useSim";
 import { ActivityPanel, Inspector, MetricsPanel } from "./Panels";
 import { ROOM_TEMPLATES } from "../core/rooms";
+import { BuildProgress, Legend } from "./Guides";
+import { poseIsLegal } from "../core/validate";
 
 type Tab = "activity" | "metrics" | "inspect";
 
@@ -45,7 +47,11 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
       const f = st.scene?.fixtures.find((x) => x.id === st.selectedId);
       if (!f || !st.scene) return;
       const upd = (patch: object) => st.commit({ ...st.scene!, fixtures: st.scene!.fixtures.map((x) => (x.id === f.id ? { ...x, ...patch, userModified: true } : x)) });
-      if (e.key === "r" && !f.locked) upd({ rotationY: (f.rotationY + 15) % 360 });
+      if (e.key === "r" && !f.locked) {
+        const rot = (f.rotationY + 15) % 360;
+        const cand = { ...st.scene, fixtures: st.scene.fixtures.map((x) => (x.id === f.id ? { ...x, rotationY: rot } : x)) };
+        if (poseIsLegal(cand, f.id)) upd({ rotationY: rot });
+      }
       if (e.key === "l") upd({ locked: !f.locked });
       if ((e.key === "Delete" || e.key === "Backspace") && !f.locked && f.zone !== "hero") {
         st.commit({ ...st.scene, fixtures: st.scene.fixtures.filter((x) => x.id !== f.id), products: st.scene.products.filter((p) => p.parentId !== f.id) });
@@ -95,6 +101,8 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
           {shown && heatmapOn && <Heatmap bundle={shown} room={view.room} />}
           {shown && simOn && <Visitors bundle={shown} playing={simOn} />}
         </Stage>
+        <BuildProgress />
+        <Legend />
         {overlay}
         {candidate && (
           <div className="card fade-up" style={{ position: "absolute", left: 16, bottom: 16, padding: 6, display: "flex", gap: 4 }}>

@@ -3,7 +3,7 @@ import type { Metrics } from "../core/metrics";
 import type { Scene } from "../core/types";
 import { defLookup } from "../core/dsl";
 import { PRESETS } from "../core/presets";
-import { footprintSummary } from "../core/validate";
+import { footprintSummary, poseIsLegal } from "../core/validate";
 import { MATERIALS } from "../core/materials";
 import { useStore } from "../store";
 import { estimate } from "../core/cost";
@@ -116,7 +116,14 @@ export function Inspector({ scene }: { scene: Scene }) {
         </div>
       )}
       <div style={{ display: "flex", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
-        <button className="btn" onClick={() => update({ rotationY: (f.rotationY + 15) % 360 })} disabled={f.locked}>
+        <button
+          className="btn"
+          onClick={() => {
+            const rot = (f.rotationY + 15) % 360;
+            if (poseIsLegal({ ...scene, fixtures: scene.fixtures.map((x) => (x.id === f.id ? { ...x, rotationY: rot } : x)) }, f.id)) update({ rotationY: rot });
+          }}
+          disabled={f.locked}
+        >
           Rotate 15°
         </button>
         <button className={`btn ${f.locked ? "on" : ""}`} onClick={() => update({ locked: !f.locked })}>
@@ -143,8 +150,17 @@ export function ActivityPanel() {
   const busy = useStore((s) => s.busy);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [items.length]);
+  const models = items.filter((i) => i.event.kind === "model").map((i) => i.event as Extract<typeof i.event, { kind: "model" }>);
+  const tools = items.filter((i) => i.event.kind === "tool").length;
   return (
     <div style={{ padding: "8px 14px 16px" }}>
+      {items.length > 0 && (
+        <div className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap", padding: "4px 0 8px", borderBottom: "1px solid var(--line)" }}>
+          <span className="chip model">{models.length} Gemini calls</span>
+          <span className="chip">{tools} deterministic checks</span>
+          <span className="chip">${models.reduce((a, b) => a + b.cost, 0).toFixed(2)}</span>
+        </div>
+      )}
       {items.length === 0 && <div className="muted small" style={{ padding: 4 }}>Every Gemini call and tool step appears here with its model, timing and cost.</div>}
       {items.map(({ id, event: e }) => (
         <div key={id} className="fade-up" style={{ display: "flex", gap: 10, padding: "9px 0", borderBottom: "1px solid var(--line)" }}>

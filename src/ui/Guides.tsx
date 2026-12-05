@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { useFlow } from "./flow";
+import { useStore } from "../store";
+
+/** Top-of-canvas stepper: tells a first-time viewer what Gemini is doing right now. */
+export function BuildProgress() {
+  const steps = useFlow((s) => s.steps);
+  const stage = useFlow((s) => s.stage);
+  const [hide, setHide] = useState(false);
+  useEffect(() => {
+    if (stage === "ready") {
+      const t = setTimeout(() => setHide(true), 2500);
+      return () => clearTimeout(t);
+    }
+    setHide(false);
+  }, [stage]);
+  if (stage === "idle" || hide) return null;
+  const active = steps.find((s) => s.status === "active");
+  return (
+    <div className="card fade-up" style={{ position: "absolute", top: 14, left: "50%", transform: "translateX(-50%)", padding: "10px 14px", zIndex: 3, maxWidth: "calc(100% - 32px)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
+        {steps.map((s, i) => (
+          <div key={s.key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 12.5,
+                fontWeight: s.status === "active" ? 600 : 500,
+                color: s.status === "todo" ? "var(--muted)" : s.status === "error" ? "var(--bad)" : "var(--ink)",
+              }}
+              className={s.status === "active" ? "pulse" : ""}
+            >
+              <span
+                style={{
+                  width: 18,
+                  height: 18,
+                  borderRadius: 9,
+                  display: "inline-grid",
+                  placeItems: "center",
+                  fontSize: 11,
+                  background: s.status === "done" ? "var(--ink)" : s.status === "active" ? "var(--blue)" : s.status === "error" ? "var(--bad)" : "var(--soft)",
+                  color: s.status === "todo" ? "var(--muted)" : "#fff",
+                }}
+              >
+                {s.status === "done" ? "✓" : s.status === "error" ? "!" : i + 1}
+              </span>
+              {s.label}
+            </span>
+            {i < steps.length - 1 && <span style={{ width: 14, height: 1, background: "var(--line)" }} />}
+          </div>
+        ))}
+      </div>
+      {active?.detail && (
+        <div className="small muted" style={{ textAlign: "center", marginTop: 6 }}>
+          {active.detail}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Explains what the overlays mean, only when they are visible. */
+export function Legend() {
+  const simOn = useStore((s) => s.simOn);
+  const routesOn = useStore((s) => s.routesOn);
+  const heatmapOn = useStore((s) => s.heatmapOn);
+  const hasFixtures = useStore((s) => (s.scene?.fixtures.length ?? 0) > 0);
+  const candidate = useStore((s) => s.candidate);
+  if (!hasFixtures || (!simOn && !routesOn && !heatmapOn && !candidate)) return null;
+  const Item = ({ sw, label }: { sw: React.ReactNode; label: string }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      {sw}
+      <span>{label}</span>
+    </div>
+  );
+  return (
+    <div className="card small" style={{ position: "absolute", right: 14, bottom: 14, padding: "10px 12px", display: "grid", gap: 6, zIndex: 2 }}>
+      {routesOn && <Item sw={<span style={{ width: 22, borderTop: "2px dashed var(--blue)" }} />} label="Visitor routes (thicker = busier)" />}
+      {simOn && (
+        <>
+          <Item sw={<span style={{ width: 9, height: 9, borderRadius: 5, background: "#3D6FE0" }} />} label="Explorer · browses displays + scent bar" />
+          <Item sw={<span style={{ width: 9, height: 9, borderRadius: 5, background: "#D9822B" }} />} label="Buyer · hero → checkout" />
+        </>
+      )}
+      {heatmapOn && <Item sw={<span style={{ width: 22, height: 8, borderRadius: 4, background: "linear-gradient(90deg, #FFC457, #E5484D)" }} />} label="Where visitors spent time" />}
+      {candidate && <Item sw={<span style={{ width: 12, height: 12, borderRadius: 3, background: "rgba(0,0,0,0.12)", border: "1px dashed #999" }} />} label="Ghost = position before the change" />}
+    </div>
+  );
+}

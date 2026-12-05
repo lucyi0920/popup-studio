@@ -34,6 +34,9 @@ export function ChatPanel() {
       </div>
       {stage === "ready" && (
         <div style={{ borderTop: "1px solid var(--line)", padding: 12 }}>
+          <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>
+            Ask Gemini <span className="muted" style={{ fontWeight: 400 }}>— it edits the layout, tests it in simulation, then asks you to approve</span>
+          </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
             {["Fix the congestion", "Make the hero more visible", rebrandLabel, "Render for client"].map((s) => (
               <button key={s} className="btn" style={{ fontSize: 12, padding: "5px 10px" }} onClick={() => send(s)} disabled={!!busy}>
@@ -46,7 +49,7 @@ export function ChatPanel() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder="Ask Gemini to change or improve the space…"
+              placeholder="e.g. Move the scent bar near the window"
               style={{ flex: 1, border: "1px solid var(--line)", borderRadius: 999, padding: "9px 14px", font: "inherit", fontSize: 13, outline: "none" }}
             />
             <button className="btn primary" onClick={() => send()} disabled={!!busy || !text.trim()}>
@@ -100,6 +103,15 @@ function MsgView({ m }: { m: Msg }) {
         </div>
       </div>
     );
+  if (m.role === "styles" && m.selected && stage !== "style" && stage !== "space") {
+    const o = m.options.find((x) => x.id === m.selected);
+    return <Answered label="Style" value={o?.label ?? ""} img={o?.img} />;
+  }
+  if (m.role === "templates" && m.selected && stage !== "space") {
+    const tpl = ROOM_TEMPLATES[m.selected];
+    return <Answered label="Space" value={`${tpl.label} · ${tpl.width}×${tpl.depth} m`} />;
+  }
+  if (m.role === "ready") return <ReadyCard m={m} />;
   if (m.role === "styles")
     return (
       <div className="fade-up" style={{ display: "grid", gap: 8, margin: "8px 0" }}>
@@ -168,6 +180,61 @@ function MsgView({ m }: { m: Msg }) {
       </div>
     );
   return null;
+}
+
+function Answered({ label, value, img }: { label: string; value: string; img?: string }) {
+  return (
+    <div className="fade-up" style={{ display: "flex", alignItems: "center", gap: 10, margin: "8px 0", padding: "8px 10px", borderRadius: 12, background: "var(--soft)" }}>
+      {img ? <img src={img} alt="" style={{ width: 34, height: 34, borderRadius: 8, objectFit: "cover" }} /> : <span style={{ width: 22, textAlign: "center" }}>✓</span>}
+      <div className="small">
+        <span className="muted">{label} · </span>
+        <b style={{ fontWeight: 600 }}>{value}</b>
+      </div>
+    </div>
+  );
+}
+
+function ReadyCard({ m }: { m: Extract<Msg, { role: "ready" }> }) {
+  const simOn = useStore((s) => s.simOn);
+  const busy = useStore((s) => s.busy);
+  const steps: { n: number; label: string; hint: string; action?: () => void; done?: boolean }[] = [
+    { n: 1, label: "Simulate visitors", hint: "Watch 20 visitors walk the real layout", action: () => useStore.setState({ simOn: true, routesOn: true }), done: simOn },
+    { n: 2, label: "Drag a fixture", hint: "Move a table into the aisle and watch the metrics react" },
+    { n: 3, label: "Fix the congestion", hint: "Gemini tests changes in simulation, then proposes", action: () => handleCommand("Fix the congestion") },
+    { n: 4, label: "Render for client", hint: "Nano Banana turns the 3D view into a concept image", action: () => handleCommand("Render for client") },
+  ];
+  return (
+    <div className="fade-up card" style={{ margin: "10px 0", padding: 14 }}>
+      <span className="chip model">Gemini 4</span>
+      <div className="serif" style={{ fontSize: 20, marginTop: 8 }}>Your {m.brandName} pop-up is ready</div>
+      <div style={{ display: "grid", gap: 4, marginTop: 8 }} className="small">
+        <div>✦ Designed by Gemini: <b style={{ fontWeight: 600 }}>{m.signatures.join(", ") || "—"}</b></div>
+        <div style={{ color: m.collisions === 0 ? "var(--ok)" : "var(--bad)" }}>✓ {m.fixtures} fixtures · {m.collisions} collisions · entrance clear</div>
+        <div style={{ color: m.reachability === 1 ? "var(--ok)" : "var(--warn)" }}>✓ {Math.round(m.reachability * 100)}% of displays reachable{m.repairs ? ` · fixed itself in ${m.repairs} round(s)` : " · valid on first try"}</div>
+      </div>
+      <div className="small" style={{ fontWeight: 600, marginTop: 12, marginBottom: 6 }}>Try next</div>
+      <div style={{ display: "grid", gap: 6 }}>
+        {steps.map((s) => (
+          <button
+            key={s.n}
+            onClick={s.action}
+            disabled={!s.action || !!busy}
+            style={{ display: "flex", gap: 10, alignItems: "flex-start", textAlign: "left", border: s.action ? "1px solid var(--line)" : "1px dashed var(--line)", borderRadius: 10, padding: "8px 10px", background: s.done ? "var(--soft)" : "var(--panel)", cursor: s.action ? "pointer" : "default", color: "var(--ink)", opacity: 1 }}
+          >
+            <span style={{ width: 20, height: 20, borderRadius: 10, display: "inline-grid", placeItems: "center", fontSize: 11, background: s.done ? "var(--ink)" : "var(--soft)", color: s.done ? "#fff" : "var(--ink)", flex: "none" }}>{s.done ? "✓" : s.n}</span>
+            <span>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{s.label}</span>
+              <span className="small muted" style={{ display: "block", marginTop: 1 }}>{s.hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <details style={{ marginTop: 10 }}>
+        <summary className="small muted" style={{ cursor: "pointer" }}>Why this layout</summary>
+        <div className="small" style={{ marginTop: 6, lineHeight: 1.55 }}>{m.rationale}</div>
+      </details>
+    </div>
+  );
 }
 
 const ROWS: [string, string, "lower" | "higher"][] = [

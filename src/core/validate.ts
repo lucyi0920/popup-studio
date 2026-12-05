@@ -194,3 +194,9 @@ export function footprintSummary(def: FixtureDef) {
   const m = defMetrics(def);
   return { w: round(m.w), d: round(m.d), h: round(m.height) };
 }
+
+const BLOCKING = new Set(["OVERLAP", "OUT_OF_BOUNDS", "ENTRANCE_BLOCKED", "WALL_MOUNT"]);
+/** True if moving/rotating `id` produced no blocking issue involving it. */
+export function poseIsLegal(scene: Scene, id: string): boolean {
+  return !geometricIssues(scene).some((i) => BLOCKING.has(i.code) && i.ids.includes(id) && i.code !== "WALL_MOUNT");
+}

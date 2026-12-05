@@ -42,7 +42,7 @@ if (scenario === "flow") {
   await page.waitForSelector("text=Mall boutique unit", { timeout: 30000 });
   await page.locator(".left button.card", { hasText: "Mall boutique unit" }).click();
   el("template picked");
-  await page.waitForSelector("text=Simulate visitors to watch", { timeout: 300000 }).catch(() => el("no layout msg"));
+  await page.waitForSelector("text=pop-up is ready", { timeout: 300000 }).catch(() => el("no layout msg"));
   el("layout done");
   await page.waitForTimeout(2500);
   await shot("flow-layout");
