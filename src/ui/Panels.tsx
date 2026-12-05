@@ -133,6 +133,9 @@ export function Inspector({ scene }: { scene: Scene }) {
   );
 }
 
+/** Costs are always logged; they are shown only with ?debug so the product view stays clean. */
+const DEBUG = typeof location !== "undefined" && new URLSearchParams(location.search).has("debug");
+
 export function ActivityPanel() {
   const items = useStore((s) => s.activity);
   const busy = useStore((s) => s.busy);
@@ -146,7 +149,7 @@ export function ActivityPanel() {
         <div className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap", padding: "4px 0 8px", borderBottom: "1px solid var(--line)" }}>
           <span className="chip model">{models.length} Gemini calls</span>
           <span className="chip">{tools} deterministic checks</span>
-          <span className="chip">${models.reduce((a, b) => a + b.cost, 0).toFixed(2)}</span>
+          {DEBUG && <span className="chip">${models.reduce((a, b) => a + b.cost, 0).toFixed(2)}</span>}
         </div>
       )}
       {items.length === 0 && <div className="muted small" style={{ padding: 4 }}>Every Gemini call and tool step appears here with its model, timing and cost.</div>}
@@ -162,7 +165,7 @@ export function ActivityPanel() {
                 <>
                   <span className="chip model">{e.model}</span>
                   <span className="chip">{(e.ms / 1000).toFixed(1)} s</span>
-                  <span className="chip">${e.cost.toFixed(3)}</span>
+                  {DEBUG && <span className="chip">${e.cost.toFixed(3)}</span>}
                 </>
               )}
             </div>
