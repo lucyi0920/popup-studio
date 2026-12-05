@@ -18,6 +18,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
   const showCandidate = useStore((s) => s.showCandidate);
   const simOn = useStore((s) => s.simOn);
   const simSpeed = useStore((s) => s.simSpeed);
+  const simPaused = useStore((s) => s.simPaused);
   const journeyOn = useStore((s) => s.journeyOn);
   const heatmapOn = useStore((s) => s.heatmapOn);
   const routesOn = useStore((s) => s.routesOn);
@@ -36,7 +37,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
     else if (scene.journey?.length || candidate?.scene.journey?.length) setTab("journey");
   }, [busy]);
   useEffect(() => {
-    if (selectedId && !busy) setTab("inspect");
+    if (selectedId && !busy && !useStore.getState().keepTab) setTab("inspect");
   }, [selectedId]);
 
   useEffect(() => {
@@ -80,9 +81,19 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
           {tpl.label} · {scene.room.width}×{scene.room.depth} m
         </span>
         <div style={{ flex: 1 }} />
-        <button className={`btn ${simOn ? "on" : ""}`} onClick={() => toggle("simOn")}>
-          {simOn ? "❚❚ Visitors" : "▶ Simulate visitors"}
+        <button className={`btn ${simOn ? "on" : ""}`} onClick={() => useStore.setState({ simOn: !simOn, simPaused: false })} title={simOn ? "Hide visitors" : "Show simulated visitors"}>
+          Visitors
         </button>
+        {simOn && (
+          <>
+            <button className="btn" onClick={() => toggle("simPaused")} title={simPaused ? "Play" : "Pause (visitors stay where they are)"} aria-label={simPaused ? "Play" : "Pause"}>
+              {simPaused ? "▶" : "❚❚"}
+            </button>
+            <button className="btn" onClick={() => useStore.setState({ simEpoch: useStore.getState().simEpoch + 1, simPaused: false })} title="Restart from the first visitor" aria-label="Restart">
+              ↺
+            </button>
+          </>
+        )}
         {simOn && (
           <div style={{ display: "flex", background: "var(--soft)", borderRadius: 999, padding: 3 }} title="Playback speed (× real time)">
             {[1, 2, 4].map((v) => (
@@ -117,7 +128,7 @@ export function Workspace({ left, overlay }: { left?: React.ReactNode; overlay?:
           <SceneContent scene={view} ghost={candidate && showCandidate ? scene : null} interactive={!candidate} />
           {shown && routesOn && <Routes bundle={shown} />}
           {shown && heatmapOn && <Heatmap bundle={shown} room={view.room} />}
-          {shown && simOn && <Visitors bundle={shown} playing={simOn} />}
+          {shown && simOn && <Visitors bundle={shown} playing={!simPaused} />}
         </Stage>
         <BuildProgress />
         <WallToggles />

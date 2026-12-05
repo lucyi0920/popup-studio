@@ -8,11 +8,11 @@ import { MATERIALS } from "../core/materials";
 import { useStore } from "../store";
 
 export const METRIC_ROWS: { key: keyof Metrics; label: string; unit: string; better: "lower" | "higher"; hint: string }[] = [
-  { key: "peakCongestion", label: "Peak congestion", unit: "people / m²", better: "lower", hint: "Most visitors inside any 1×1 m area at one moment" },
+  { key: "peakCongestion", label: "Peak simulated crowding", unit: "people in 1 m² · Visitor overlap allowed", better: "lower", hint: "Most simulated visitors inside any 1×1 m area at one moment. Visitors may overlap and there is no queue model, so read it as a relative hotspot signal, not a real capacity." },
   { key: "avgRouteLength", label: "Avg. route length", unit: "m", better: "lower", hint: "Walking distance per visitor" },
   { key: "avgVisitTime", label: "Avg. visit time", unit: "s", better: "lower", hint: "Entry to exit, including dwell" },
-  { key: "minClearance", label: "Narrowest aisle", unit: "m", better: "higher", hint: "Target ≥ 0.9 m along visitor routes" },
-  { key: "reachability", label: "Reachable displays", unit: "", better: "higher", hint: "Share of interaction points reachable from the entrance" },
+  { key: "minClearance", label: "Narrowest aisle", unit: "m · target 0.9 m · Project default", better: "higher", hint: "Narrowest corridor width along the simulated routes. 0.9 m is this project's default target, not a regulation; confirm on site." },
+  { key: "reachability", label: "Displays reachable by path", unit: "", better: "higher", hint: "Share of display interaction points a walking path reaches from the main entrance" },
   { key: "collisions", label: "Collisions", unit: "", better: "lower", hint: "Overlapping fixtures" },
 ];
 
@@ -47,7 +47,7 @@ export function MetricsPanel({ metrics, compare, scene }: { metrics: Metrics; co
       {metrics.hotspots.length > 0 && scene && (
         <div style={{ marginTop: 14 }}>
           <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>
-            Busiest spots
+            Busiest spots <span className="muted" style={{ fontWeight: 400 }}>· where simulated visitors spent the most time</span>
           </div>
           {metrics.hotspots.map((h, i) => {
             const names = h.nearbyFixtureIds
@@ -58,10 +58,18 @@ export function MetricsPanel({ metrics, compare, scene }: { metrics: Metrics; co
               })
               .filter(Boolean);
             return (
-              <div key={i} className="small" style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: "1px solid var(--line)" }}>
-                <span>{names.length ? `Around ${names.join(" & ")}` : "Open floor"}</span>
+              <button
+                key={i}
+                className="small"
+                onClick={() => h.nearbyFixtureIds[0] && useStore.getState().highlight(h.nearbyFixtureIds[0])}
+                title="Show in 3D"
+                style={{ display: "flex", width: "100%", justifyContent: "space-between", padding: "6px 0", border: 0, borderBottom: "1px solid var(--line)", background: "transparent", textAlign: "left", color: "var(--ink)" }}
+              >
+                <span>
+                  {i + 1}. {names.length ? `Around ${names.join(" & ")}` : "Open floor"} <span className="muted">→ show</span>
+                </span>
                 <span className="muted">up to {h.peak} people</span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -262,7 +270,7 @@ export function JourneyPanel({ scene, onReimagine }: { scene: Scene; onReimagine
               return (
                 <button
                   key={i}
-                  onClick={() => useStore.getState().select(st.fixtureId)}
+                  onClick={() => useStore.getState().highlight(st.fixtureId)}
                   style={{ textAlign: "left", display: "grid", gridTemplateColumns: "26px 1fr", gap: 10, border: `1px solid ${sel ? "var(--ink)" : "var(--line)"}`, borderRadius: 12, padding: "10px 12px", background: "var(--panel)" }}
                 >
                   <span style={{ width: 24, height: 24, borderRadius: 12, background: STAGE_DOT[st.stage], color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 600 }}>{i + 1}</span>

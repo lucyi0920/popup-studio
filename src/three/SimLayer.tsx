@@ -16,6 +16,7 @@ export function Routes({ bundle, color = "#2F6BFF" }: { bundle: SimBundle; color
   }, [bundle]);
   const refs = useRef<any[]>([]);
   useFrame((_, dt) => {
+    if (useStore.getState().simPaused) return;
     for (const r of refs.current) if (r?.material) r.material.dashOffset -= dt * 0.6;
   });
   return (
@@ -33,9 +34,10 @@ export function Visitors({ bundle, playing }: { bundle: SimBundle; playing: bool
   const t = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const colors = useMemo(() => [new THREE.Color("#9AA3B2"), new THREE.Color("#3D6FE0"), new THREE.Color("#D9822B")], []);
+  const epoch = useStore((s) => s.simEpoch);
   useEffect(() => {
     t.current = 0;
-  }, [bundle.key]);
+  }, [bundle.key, epoch]);
   useFrame((_, dt) => {
     const m = mesh.current;
     const frames = bundle.sim.frames;

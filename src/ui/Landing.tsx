@@ -47,15 +47,19 @@ export function Landing() {
         <div className="small muted" style={{ letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10 }}>
           Pop-up Studio · powered by Gemini 4
         </div>
-        <h1 className="serif" style={{ fontSize: 52, lineHeight: 1.04, margin: "0 0 14px" }}>
-          Describe your pop-up.
+        <h1 className="serif" style={{ fontSize: "clamp(32px, 6vw, 52px)", lineHeight: 1.04, margin: "0 0 14px" }}>
+          Design a 3D pop-up.
           <br />
-          <span className="muted">Gemini designs it, then proves it works.</span>
+          <span className="muted">Test how visitors move.</span>
         </h1>
         <p className="muted" style={{ fontSize: 15, lineHeight: 1.6, margin: "0 0 26px", maxWidth: 600 }}>
-          A spatial creative director for small beauty &amp; fragrance brands: brief and moodboard in, an editable 3D store out — with visitor
-          simulation, honest metrics and an AI that improves the layout on its own.
+          Gemini 4 turns your brief and moodboard into an editable 3D pop-up with a visitor journey, then tests the layout with simulated visitors and
+          proposes improvements you approve.
         </p>
+        <Gallery />
+        <div className="small" style={{ fontWeight: 600, margin: "26px 0 10px" }}>
+          Start my own design
+        </div>
         <div className="card" style={{ padding: 16 }}>
           <textarea
             value={brief}
@@ -110,15 +114,14 @@ export function Landing() {
           </div>
         )}
         <div style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", flexWrap: "wrap" }}>
-          <span className="small muted">Try a sample brand:</span>
+          <span className="small muted">Or fill the form with a sample brief:</span>
           {Object.values(SAMPLE_BRIEFS).map((s) => (
             <button key={s.id} className={`btn ${activeSample === s.id ? "on" : ""}`} onClick={() => useSample(s)} disabled={loading} title={activeSample === s.id ? "Click again to clear" : undefined}>
-              {s.label}
+              Use {s.label.split(" — ")[0]}’s brief
               {activeSample === s.id ? "  ×" : ""}
             </button>
           ))}
         </div>
-        <Gallery />
         {designs.length > 0 && (
           <div style={{ marginTop: 30 }}>
             <div className="small" style={{ fontWeight: 600, marginBottom: 10 }}>

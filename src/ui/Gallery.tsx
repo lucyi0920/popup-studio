@@ -35,11 +35,11 @@ export async function openExample(id: string) {
 export function Gallery() {
   const [loading, setLoading] = useState<string | null>(null);
   return (
-    <div style={{ marginTop: 30 }}>
+    <div style={{ marginTop: 22 }}>
       <div className="small" style={{ fontWeight: 600, marginBottom: 10 }}>
-        Examples
+        Explore a finished demo <span className="muted" style={{ fontWeight: 400 }}>· opens instantly</span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
         {EXAMPLES.map((e) => (
           <button
             key={e.id}
@@ -57,7 +57,8 @@ export function Gallery() {
             </div>
             <div style={{ padding: "8px 10px" }}>
               <div style={{ fontSize: 13, fontWeight: 600 }}>{e.title}</div>
-              <div className="small muted">{loading === e.id ? "Opening…" : e.sub}</div>
+              <div className="small muted">{e.sub}</div>
+              <div className="small" style={{ marginTop: 4, fontWeight: 600 }}>{loading === e.id ? "Opening…" : "Open 3D demo →"}</div>
             </div>
           </button>
         ))}

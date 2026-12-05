@@ -33,6 +33,9 @@ interface State {
   /** Playback speed of the visitor simulation, as a multiple of real time. */
   simSpeed: number;
   journeyOn: boolean;
+  simPaused: boolean;
+  /** Bumped to restart the visitor playback from t = 0. */
+  simEpoch: number;
   activity: ActivityItem[];
   busy: string | null;
   renderView: { items: { label: string; img: string; src: string }[]; index: number } | null;
@@ -44,8 +47,11 @@ interface State {
   undo: () => void;
   redo: () => void;
   select: (id: string | null) => void;
+  /** Select a fixture from a side panel (journey step, busiest spot): highlight it but keep the current tab. */
+  highlight: (id: string) => void;
+  keepTab: boolean;
   setCandidate: (c: Candidate | null) => void;
-  toggle: (k: "simOn" | "heatmapOn" | "routesOn" | "showCandidate" | "journeyOn") => void;
+  toggle: (k: "simOn" | "heatmapOn" | "routesOn" | "showCandidate" | "journeyOn" | "simPaused") => void;
   /** A user's geometric edit: refused if the fixture is locked or the new pose collides; marks it user-modified. */
   editFixture: (id: string, patch: Partial<Pick<Fixture, "position" | "rotationY">>) => boolean;
   toggleLock: (id: string) => void;
@@ -73,6 +79,8 @@ export const useStore = create<State>((set, get) => ({
   routesOn: true,
   simSpeed: 2,
   journeyOn: true,
+  simPaused: false,
+  simEpoch: 0,
   activity: [],
   busy: null,
   renderView: null,
@@ -94,7 +102,9 @@ export const useStore = create<State>((set, get) => ({
     if (!future.length || !scene) return;
     set({ scene: future[0], future: future.slice(1), history: [...history, scene] });
   },
-  select: (selectedId) => set({ selectedId }),
+  select: (selectedId) => set({ selectedId, keepTab: false }),
+  highlight: (selectedId) => set({ selectedId, keepTab: true }),
+  keepTab: false,
   setCandidate: (candidate) => set({ candidate, showCandidate: true }),
   toggle: (k) => set({ [k]: !get()[k] } as Partial<State>),
   editFixture: (id, patch) => {
