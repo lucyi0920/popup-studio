@@ -8,6 +8,10 @@ export async function handleCommand(text: string) {
     const { renderForClient } = await import("./render");
     return renderForClient();
   }
+  if (/wall|mural|graphic|backdrop/.test(t)) {
+    const { generateWallArt } = await import("../ai/wallart");
+    return generateWallArt(text);
+  }
   if (/reimagine|experience|memorable|shareable|instagram|immersive/.test(t)) {
     const { runReimagine } = await import("../ai/reimagine");
     return runReimagine(text);

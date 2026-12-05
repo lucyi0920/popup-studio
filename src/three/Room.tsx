@@ -66,6 +66,7 @@ export function Room({ room, brand }: { room: RoomT; brand: Brand }) {
         </group>
       ))}
       {main && <EntranceMarker room={room} />}
+      {brand.wallGraphicUrl && <WallArt url={brand.wallGraphicUrl} room={room} />}
     </group>
   );
 }
@@ -80,5 +81,32 @@ function EntranceMarker({ room }: { room: RoomT }) {
         Entrance
       </div>
     </Html>
+  );
+}
+
+/** Brand wall graphic printed on the inner faces of the solid walls. */
+function WallArt({ url, room }: { url: string; room: RoomT }) {
+  const tex = useMemo(() => {
+    const t = new THREE.TextureLoader().load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, [url]);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }), [tex]);
+  const { width: W, depth: D, height: H } = room;
+  const h = H * 0.82;
+  const y = 0.12 + h / 2;
+  return (
+    <group>
+      {room.walls.back === "solid" && (
+        <mesh position={[W / 2, y, 0.004]} material={mat} receiveShadow>
+          <planeGeometry args={[W - 0.1, h]} />
+        </mesh>
+      )}
+      {room.walls.left === "solid" && (
+        <mesh position={[0.004, y, D / 2]} rotation={[0, Math.PI / 2, 0]} material={mat} receiveShadow>
+          <planeGeometry args={[D - 0.1, h]} />
+        </mesh>
+      )}
+    </group>
   );
 }

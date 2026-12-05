@@ -100,6 +100,7 @@ import type { Side } from "../core/types";
 export function WallToggles() {
   const scene = useStore((s) => s.scene);
   const candidate = useStore((s) => s.candidate);
+  const busy = useStore((s) => s.busy);
   const stage = useFlow((s) => s.stage);
   if (!scene || candidate || (stage !== "ready" && stage !== "idle")) return null;
   const sides: Side[] = ["back", "left", "right", "front"];
@@ -119,6 +120,16 @@ export function WallToggles() {
           </button>
         );
       })}
+      <span style={{ width: 1, height: 20, background: "var(--line)", margin: "0 2px" }} />
+      <button
+        className="btn"
+        style={{ padding: "4px 10px", fontSize: 12 }}
+        disabled={!!busy || !Object.values(scene.room.walls).includes("solid")}
+        title="Nano Banana designs a wall graphic for your brand and prints it on the solid walls"
+        onClick={() => import("../ai/wallart").then((m) => m.generateWallArt())}
+      >
+        ✦ {scene.brand.wallGraphicUrl ? "New wall art" : "Wall art"}
+      </button>
     </div>
   );
 }
