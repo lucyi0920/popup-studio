@@ -189,7 +189,7 @@ function MsgView({ m }: { m: Msg }) {
             </figure>
           ))}
         </div>
-        <div className="small muted" style={{ marginTop: 6, lineHeight: 1.45 }}>Concept visualisations generated from the 3D layout. The 3D scene and metrics remain the source of truth.</div>
+        <div className="small muted" style={{ marginTop: 6, lineHeight: 1.45 }}>Concept visualisations generated from the 3D layout.</div>
       </div>
     );
   return null;
