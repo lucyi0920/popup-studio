@@ -22,7 +22,7 @@ Small beauty and fragrance brands spend weeks and agency fees just to *see* a po
 
 You can drag, rotate (R), lock (L), delete, undo and redo at any time, and every change re-runs the simulation.
 
-## How we use Gemini 4
+## How Pop-up Studio uses Gemini 4
 
 | Step | Model | Gemini features |
 |---|---|---|
@@ -59,7 +59,7 @@ Cloud Run (Express) ── role → model/backend map, spend guard, 429 fallback
 
 The agent's tools run client-side. `render_view` captures the real WebGL canvas, and `run_simulation` uses the same engine as the UI, so the numbers Gemini sees are the numbers you see.
 
-## The hard parts and how we verified them
+## The hard parts and how they were verified
 
 - **Rotated-fixture geometry.** OBB footprints come from arbitrary DSL parts, and overlap uses the separating-axis theorem with a minimum-translation vector. Wall mounting and the entrance keep-clear zone are validated too.
 - **Navigation.** A 0.1 m grid with obstacles inflated by the body radius, 8-neighbour A* with no corner cutting, string-pulled paths, interaction anchors with fallback, and an aisle-width metric from a distance transform.
@@ -78,9 +78,9 @@ The agent's tools run client-side. `render_view` captures the real WebGL canvas,
 | Latency p50 / p90 | 42 s / 50 s |
 | Cost per layout | ~US$0.09 |
 
-What we learned: our first version forced a strict, deeply nested `responseSchema`. The decoder either rejected it ("too many states") or produced degenerate output (empty arrays, runaway numbers), and 0 of 3 attempts were valid. We switched to JSON mode, gave the model the target type in the prompt, and let our own validator plus Gemini's self-repair loop enforce correctness. After that, 5 of 5 were valid on the first try. HIGH thinking took 2–3× longer (74–124 s) and was no more valid than LOW on this task.
+Lesson learned: the first version forced a strict, deeply nested `responseSchema`. The decoder either rejected it ("too many states") or produced degenerate output (empty arrays, runaway numbers), and 0 of 3 attempts were valid. Switching to JSON mode, with the target type given in the prompt and correctness enforced by the app's own validator plus Gemini's self-repair loop, fixed it. After that, 5 of 5 were valid on the first try. HIGH thinking took 2–3× longer (74–124 s) and was no more valid than LOW on this task.
 
-**Agent check (end-to-end, real Gemini):** we dragged the tester table into the entrance path and asked "Fix the congestion". Gemini ran 3 `run_simulation` experiments and proposed moving the scent bar to the right wall. Measured peak congestion fell from **13 to 9** and average route from 20.7 m to 18.9 m, with reachability unchanged at 100%. On the untouched layout, the narrowest aisle widened from 0.6 m to 0.9 m.
+**Agent check (end-to-end, real Gemini):** the tester table was dragged into the entrance path and Gemini was asked to "Fix the congestion". Gemini ran 3 `run_simulation` experiments and proposed moving the scent bar to the right wall. Measured peak congestion fell from **13 to 9** and average route from 20.7 m to 18.9 m, with reachability unchanged at 100%. On the untouched layout, the narrowest aisle widened from 0.6 m to 0.9 m.
 
 **End-to-end:** `node scripts/e2e.mjs <flow|agent|rebrand|render>` drives the real app in Chrome and screenshots each step.
 
